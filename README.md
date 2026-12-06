@@ -6,9 +6,15 @@ Everything comes from one lezer syntax tree (CommonMark + GFM + three inline add
 
 ## Install
 
-The package ships TypeScript source (`exports: ./src/index.ts`), so the host needs a bundler like Vite and a tsconfig with `moduleResolution: "bundler"`, `allowImportingTsExtensions` and `jsx: "react-jsx"`. React 19 is a peer dependency.
+```sh
+npm install @uplift-beyond/md-editor
+```
 
-Link it with `file:` and install inside the package folder first, because its CodeMirror dependencies live in its own `node_modules`:
+React 19 is a peer dependency. The package ships ES modules with type declarations, built into `dist/`.
+
+### Local link
+
+To work on the editor inside a host app, link it with `file:` and install inside the package folder first (that also builds `dist/`, rerun `npm run build` after changes), because its CodeMirror dependencies live in its own `node_modules`:
 
 ```json
 "dependencies": { "@uplift-beyond/md-editor": "file:../path/to/md-editor" }

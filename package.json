@@ -1,15 +1,38 @@
 {
   "name": "@uplift-beyond/md-editor",
-  "version": "0.3.3",
-  "private": true,
+  "version": "0.3.4",
   "license": "MIT",
   "type": "module",
   "description": "React markdown editor on CodeMirror 6 with live preview and opt-in timestamp pills",
+  "keywords": [
+    "markdown",
+    "editor",
+    "codemirror",
+    "react",
+    "live-preview"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JennyTheGem/md-editor.git"
+  },
+  "homepage": "https://github.com/JennyTheGem/md-editor#readme",
+  "bugs": "https://github.com/JennyTheGem/md-editor/issues",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
   "sideEffects": false,
   "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
@@ -53,5 +76,8 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.0",
     "vitest": "^5.0.5"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
