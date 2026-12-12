@@ -57,10 +57,12 @@ export interface MdEditorOptions {
   codeLanguages?: readonly LanguageDescription[]
   revealDelay?: number
   vim?: boolean
+  // Selectable, never editable: typing, commands, task and table clicks all refuse
+  readOnly?: boolean
   onChange?: (doc: string, state: EditorState) => void
 }
 
-export type MdRuntimeOptions = Pick<MdEditorOptions, "livePreview" | "placeholder" | "phrases" | "slashCommands" | "vim">
+export type MdRuntimeOptions = Pick<MdEditorOptions, "livePreview" | "placeholder" | "phrases" | "slashCommands" | "vim" | "readOnly">
 
 export interface MarkdownEditorHandle {
   readonly view: EditorView | null

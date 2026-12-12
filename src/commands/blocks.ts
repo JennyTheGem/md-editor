@@ -149,6 +149,7 @@ export const insertDateSpec: SpecBuilder = (state) => {
 
 export const insertTab: StateCommand = (target) => {
   const { state, dispatch } = target
+  if (state.readOnly) return false
   const head = state.selection.main.head
   const tree = fullTree(state)
   const inList = ancestor(tree.resolveInner(head, -1), ["ListItem"]) || ancestor(tree.resolveInner(head, 1), ["ListItem"])

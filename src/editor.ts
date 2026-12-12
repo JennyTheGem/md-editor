@@ -25,10 +25,13 @@ const previewC = new Compartment()
 const phrasesC = new Compartment()
 const placeholderC = new Compartment()
 const slashC = new Compartment()
+const readOnlyC = new Compartment()
 
 const livePreviewExt = (): Extension => [hidePlugin, progressPlugin, tables()]
 const previewExt = (on: boolean | undefined): Extension => (on === false ? [] : livePreviewExt())
 const placeholderExt = (text: string | undefined): Extension => (text ? placeholder(text) : [])
+const readOnlyExt = (on: boolean | undefined): Extension =>
+  on ? [EditorState.readOnly.of(true), EditorView.contentAttributes.of({ "aria-readonly": "true" })] : []
 
 // No paste handler on purpose: CM pastes text/plain only and lang-markdown keeps pasteURLAsLink.
 export function mdEditor(o: MdEditorOptions = {}): Extension {
@@ -41,6 +44,7 @@ export function mdEditor(o: MdEditorOptions = {}): Extension {
     phrasesC.of(EditorState.phrases.of(o.phrases ?? {})),
     placeholderC.of(placeholderExt(o.placeholder)),
     slashC.of(slashCommandsFacet.of(o.slashCommands ?? [])),
+    readOnlyC.of(readOnlyExt(o.readOnly)),
     md,
     indentUnit.of("    "),
     history(),
@@ -81,5 +85,6 @@ export function updateMdEditor(view: EditorView, o: MdRuntimeOptions): void {
   if (Object.hasOwn(o, "phrases")) effects.push(phrasesC.reconfigure(EditorState.phrases.of(o.phrases ?? {})))
   if (Object.hasOwn(o, "slashCommands")) effects.push(slashC.reconfigure(slashCommandsFacet.of(o.slashCommands ?? [])))
   if (Object.hasOwn(o, "vim")) effects.push(vimC.reconfigure(vimExt(o.vim)))
+  if (Object.hasOwn(o, "readOnly")) effects.push(readOnlyC.reconfigure(readOnlyExt(o.readOnly)))
   if (effects.length) view.dispatch({ effects })
 }

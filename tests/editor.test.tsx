@@ -86,6 +86,19 @@ describe("headless", () => {
     expect(view.contentDOM.querySelector(".md-table-wrap")).not.toBeNull()
   })
 
+  it("readOnly refuses commands and Tab, and switches at runtime", () => {
+    const view = mount("a", { readOnly: true })
+    view.dispatch({ selection: { anchor: 0, head: 1 } })
+    expect(view.contentDOM.getAttribute("aria-readonly")).toBe("true")
+    expect(mdCommands.bold(view)).toBe(false)
+    expect(runScopeHandlers(view, new KeyboardEvent("keydown", { key: "Tab" }), "editor")).toBe(false)
+    expect(view.state.doc.toString()).toBe("a")
+    updateMdEditor(view, { readOnly: false })
+    expect(view.contentDOM.hasAttribute("aria-readonly")).toBe(false)
+    expect(mdCommands.bold(view)).toBe(true)
+    expect(view.state.doc.toString()).toBe("**a**")
+  })
+
   it("switches phrases at runtime on the same view", () => {
     const view = mount("@[1:23]", { timestamps: clock() })
     expect(pill(view)?.getAttribute("aria-label")).toBe("Jump to 1:23")

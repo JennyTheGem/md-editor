@@ -9,6 +9,7 @@ export type SpecBuilder = (state: EditorState) => TransactionSpec | null
 
 export function toCommand(build: SpecBuilder): StateCommand {
   return ({ state, dispatch }) => {
+    if (state.readOnly) return false
     const s = build(state)
     if (!s) return false
     dispatch(state.update(s))
