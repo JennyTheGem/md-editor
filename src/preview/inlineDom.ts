@@ -1,5 +1,6 @@
 import type { SyntaxNode } from "@lezer/common"
 import { colorOfOpenTag } from "../colors.ts"
+import type { MdPalette } from "../colors.ts"
 import { parseTimestamp } from "../timestamps/format.ts"
 import { createPillDom } from "../timestamps/pillDom.ts"
 
@@ -9,6 +10,7 @@ export type InlineCtx = {
   jump: string; icon?: string; pills?: boolean; links?: boolean
   timestampHref?: (seconds: number) => string | null
   image?: ImageResolver
+  colors?: MdPalette
   // Element factory, default document.createElement
   create?: (tag: string) => HTMLElement
 }
@@ -89,7 +91,7 @@ function renderNode(parent: HTMLElement, src: string, n: SyntaxNode, ctx: Inline
     }
     case "ColorText": {
       const open = n.firstChild
-      const color = open?.name === "ColorMark" ? colorOfOpenTag(src.slice(open.from, open.to)) : null
+      const color = open?.name === "ColorMark" ? colorOfOpenTag(src.slice(open.from, open.to), ctx.colors) : null
       const e = el(ctx, "span", color ? `md-color-${color}` : undefined)
       appendInline(e, src, n, n.from, n.to, ctx)
       parent.append(e)

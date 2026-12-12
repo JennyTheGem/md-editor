@@ -8,6 +8,7 @@ import type { Extension } from "@codemirror/state"
 import { EditorView, keymap, runScopeHandlers } from "@codemirror/view"
 import { completion } from "../src/complete/completion.ts"
 import { defaultEmojiLoader, emojiSource } from "../src/complete/emoji.ts"
+import { linkMarkdown, linkSource } from "../src/complete/links.ts"
 import { slashSource } from "../src/complete/slash.ts"
 import { mdConfig, slashCommandsFacet } from "../src/options.ts"
 import type { MdSlashCommand } from "../src/options.ts"
@@ -194,4 +195,52 @@ describe("slash guards", () => {
     expect((await typed("see /")).state.doc.toString()).toBe("see /\n")
     expect((await typed("see /b")).state.doc.toString()).toBe("see **text**")
   })
+})
+
+describe("link completions", () => {
+  const notes = [{ label: "Plan [v2]", url: "notes/my plan (1).md" }]
+  const fetch = vi.fn(async (q: string) => (q === "none" ? [] : notes))
+  const link = (doc: string, pos = doc.length, explicit = false) => linkSource(fetch)(new CompletionContext(mdState(doc, { anchor: pos }), pos, explicit))
+
+  it("opens after [[ and swallows the closing brackets", async () => {
+    const r = (await link("see [[pl]]", 8))!
+    expect(fetch).toHaveBeenLastCalledWith("pl")
+    expect([r.from, r.to]).toEqual([4, 10])
+    expect(r.options[0].apply).toBe("[Plan \\[v2\\]](notes/my%20plan%20%281%29.md)")
+  })
+
+  it("a single [ needs Ctrl-Space, never on images, code or empty results", async () => {
+    expect(await link("[pl")).toBeNull()
+    expect((await link("[pl", 3, true))?.from).toBe(0)
+    expect(await link("![pl", 4, true)).toBeNull()
+    expect(await link("![[pl")).toBeNull()
+    expect(await link("`[[pl`", 5)).toBeNull()
+    expect(await link("[[none")).toBeNull()
+  })
+
+  it("encodes only what ends a url, as UTF-8 safe escapes", () => {
+    expect(linkMarkdown({ label: "a", url: "x　y\\%z\tq" })).toBe("[a](x　y%5C%z%09q)")
+  })
+
+  it("keeps a following (url)", async () => {
+    expect((await link("[pl](x)", 3, true))?.to).toBe(3)
+  })
+})
+
+it("typing after [[ opens host links, Enter writes the markdown link", async () => {
+  const md = createMarkdown([])
+  const view = new EditorView({
+    parent: document.body.appendChild(document.createElement("div")),
+    state: EditorState.create({
+      doc: "a [[p]] b",
+      selection: EditorSelection.cursor(5),
+      extensions: [md, mdConfig.of({}), completion(md.language, { slash: false, emoji: false, links: async () => [{ label: "Plan", url: "p.md" }] })],
+    }),
+  })
+  view.dispatch({ changes: { from: 5, insert: "l" }, selection: { anchor: 6 }, userEvent: "input.type" })
+  await vi.waitFor(() => expect(completionStatus(view.state)).toBe("active"))
+  await new Promise((r) => setTimeout(r, 100))
+  runScopeHandlers(view, new KeyboardEvent("keydown", { key: "Enter" }), "editor")
+  expect(view.state.doc.toString()).toBe("a [Plan](p.md) b")
+  view.destroy()
 })

@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest"
 import { EditorSelection, EditorState } from "@codemirror/state"
 import { setColor } from "../src/commands/index.ts"
 import { setColorSpec } from "../src/commands/color.ts"
+import { mdConfig } from "../src/options.ts"
 import type { MdColor } from "../src/options.ts"
+import { paletteOf } from "../src/colors.ts"
+import { renderMarkdownHTML } from "../src/render.ts"
+import { colorTheme } from "../src/theme.ts"
 import { mdState, nodes } from "./helpers.ts"
 
 const R = '<span style="color:#e06c75">'
@@ -94,5 +98,31 @@ describe("setColor guards", () => {
     const state = mdState("word", { extensions: [EditorState.allowMultipleSelections.of(true)] })
       .update({ selection: EditorSelection.create([EditorSelection.cursor(1), EditorSelection.cursor(3)]) }).state
     expect(state.update(setColorSpec("red")(state)!).state.doc.toString()).toBe(`${R}word${E}`)
+  })
+})
+
+describe("host colors", () => {
+  const palette = paletteOf({ purple: "#c678dd" })
+  const P = '<span style="color:#c678dd">'
+  const run = (c: string, doc: string) => {
+    const state = mdState(doc, { anchor: 0, head: doc.length, extensions: [mdConfig.of({ colors: palette })] })
+    const spec = setColorSpec(c)(state)
+    return spec ? state.update(spec).state.doc.toString() : null
+  }
+
+  it("wraps with the host hex, toggles off, unknown names do nothing", () => {
+    expect(run("purple", "word")).toBe(`${P}word${E}`)
+    expect(run("purple", `${P}word${E}`)).toBe("word")
+    expect(run("pink", `${R}word${E}`)).toBe(null)
+  })
+
+  it("renders host colors statically", () => {
+    expect(renderMarkdownHTML(`${P}x${E}`, { colors: { purple: "#c678dd" } })).toContain('<span class="md-color-purple">x</span>')
+    expect(renderMarkdownHTML(`${P}x${E}`)).not.toContain("md-color")
+  })
+
+  it("reuses one theme per palette, none for the defaults", () => {
+    expect(colorTheme(paletteOf({ purple: "#c678dd" }))).toBe(colorTheme(palette))
+    expect(colorTheme(paletteOf())).toEqual([])
   })
 })

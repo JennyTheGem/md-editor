@@ -5,8 +5,9 @@ import { EditorState, Prec } from "@codemirror/state"
 import type { Extension } from "@codemirror/state"
 import { keymap } from "@codemirror/view"
 import type { EditorView } from "@codemirror/view"
-import type { EmojiEntry } from "../options.ts"
+import type { EmojiEntry, MdLinkCompletion } from "../options.ts"
 import { defaultEmojiLoader, emojiSource } from "./emoji.ts"
+import { linkSource } from "./links.ts"
 import { slashSource } from "./slash.ts"
 
 // Closes the menu and returns false, so Enter falls through to the newline command
@@ -18,10 +19,13 @@ function bareSlashEnter(view: EditorView): boolean {
 
 export function completion(
   language: Language,
-  options: { slash: boolean; emoji: boolean | (() => Promise<readonly EmojiEntry[]>) },
+  options: {
+    slash: boolean; emoji: boolean | (() => Promise<readonly EmojiEntry[]>)
+    links?: (query: string) => Promise<readonly MdLinkCompletion[]>
+  },
 ): Extension {
-  const { slash, emoji } = options
-  if (!slash && !emoji) return []
+  const { slash, emoji, links } = options
+  if (!slash && !emoji && !links) return []
   return [
     // Before autocompletion(): Enter on a bare '/' is a newline, not the first command
     Prec.highest(keymap.of([{ key: "Enter", run: bareSlashEnter }])),
@@ -36,5 +40,6 @@ export function completion(
     // One data.of per source: an array value would be read as a completion list
     slash ? language.data.of({ autocomplete: slashSource }) : [],
     emoji ? language.data.of({ autocomplete: emojiSource(emoji === true ? defaultEmojiLoader : emoji) }) : [],
+    links ? language.data.of({ autocomplete: linkSource(links) }) : [],
   ]
 }

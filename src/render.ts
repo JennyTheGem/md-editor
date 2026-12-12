@@ -2,6 +2,8 @@ import { EditorState } from "@codemirror/state"
 import type { SyntaxNode } from "@lezer/common"
 import type { MdPhrase } from "./phrases.ts"
 import { CALLOUT_LABELS, calloutOf } from "./preview/callouts.ts"
+import { paletteOf } from "./colors.ts"
+import type { MdPalette } from "./colors.ts"
 import { createStringElement } from "./htmlString.ts"
 import { appendInline, el as elOf, imageSrc } from "./preview/inlineDom.ts"
 import type { ImageResolver, InlineCtx } from "./preview/inlineDom.ts"
@@ -14,6 +16,8 @@ export interface RenderOptions {
   phrases?: Partial<Record<MdPhrase, string>>
   // An image url to a src, or null for no image. Default: http, https and data:image only.
   resolveImage?: ImageResolver
+  // Named colors as in MdEditorOptions.colors
+  colors?: MdPalette
 }
 
 // The doc as static elements for print or export, parsed like the editor. Text only goes in as text nodes.
@@ -32,7 +36,7 @@ function render(text: string, options: RenderOptions, create?: (tag: string) => 
   const doc = state.doc.toString()
   const ctx: InlineCtx = {
     jump: "", links: true, timestampHref: options.timestampHref ?? (() => null),
-    image: (url) => imageSrc(url, options.resolveImage), create,
+    image: (url) => imageSrc(url, options.resolveImage), create, colors: paletteOf(options.colors),
   }
   const el = (tag: string, cls?: string) => elOf(ctx, tag, cls)
   const phrase = (p: MdPhrase) => options.phrases?.[p] ?? p

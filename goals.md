@@ -6,13 +6,4 @@ Reusable React markdown editor on CodeMirror 6 with live preview, published to n
 
 Open work only. Full item: `upgo show <id>`. Any slice: `upgo list --phase later,wayLater,maybe`, `--status done,dropped`, `--section <n>`, `--search <text>`.
 
-Closed sections: §1 Editor core · §2 Live preview · §4 Timestamps · §5 Static render
-
-## 3. Menus and commands
-
-- `host-link-completions` Host link completions (later)
-- `host-defined-color-palette` Host defined color palette (later)
-
-## 6. Packaging and docs
-
-- `codemirror-state-and-view-as-peer-dependencies` CodeMirror state and view as peer dependencies (later)
+Closed sections: §1 Editor core · §2 Live preview · §3 Menus and commands · §4 Timestamps · §5 Static render · §6 Packaging and docs

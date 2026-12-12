@@ -3,6 +3,7 @@ import type { Extension } from "@codemirror/state"
 import { EditorView } from "@codemirror/view"
 import { tags as t } from "@lezer/highlight"
 import { MD_COLORS } from "./colors.ts"
+import type { MdPalette } from "./colors.ts"
 
 const text = "var(--md-text, currentColor)"
 const muted = "var(--md-muted, color-mix(in srgb, currentColor 55%, transparent))"
@@ -225,3 +226,20 @@ const baseTheme = EditorView.baseTheme({
 })
 
 export const mdTheme: Extension = [baseTheme, syntaxHighlighting(codeStyle)]
+
+const BASE: MdPalette = MD_COLORS
+// Per palette, so setDoc reuses one style module instead of adding rules each time
+const colorThemes = new Map<string, Extension>()
+
+// Host colors, one class more so a remapped red beats the base theme
+export function colorTheme(palette: MdPalette): Extension {
+  const own = Object.entries(palette).filter(([n, hex]) => !Object.hasOwn(BASE, n) || BASE[n] !== hex)
+  if (!own.length) return []
+  const key = JSON.stringify(own)
+  let ext = colorThemes.get(key)
+  if (!ext) {
+    ext = EditorView.theme(Object.fromEntries(own.map(([n, hex]) => [`.cm-content .md-color-${n}`, { color: `var(--md-${Object.hasOwn(BASE, n) ? "" : "color-"}${n}, ${hex})` }])))
+    colorThemes.set(key, ext)
+  }
+  return ext
+}

@@ -109,10 +109,11 @@
       "title": "Host link completions",
       "body": "Option linkCompletions(query) => Promise<{label, url}[]>, opened after [ or [[, so hosts can link other notes without the package knowing about them.",
       "phase": "later",
-      "status": "planned",
+      "status": "done",
       "size": "M",
       "created": "2026-12-12",
-      "updated": "2026-12-12"
+      "updated": "2026-12-12",
+      "note": "linkCompletions option: [[ opens host links, [ on Ctrl-Space, writes [label](url)"
     },
     {
       "id": "host-defined-color-palette",
@@ -120,10 +121,11 @@
       "title": "Host defined color palette",
       "body": "Colors are fixed to red, blue, green in MD_COLORS. Let hosts pass their own named colors (hex stored in the span), keeping the three as default so old notes still render.",
       "phase": "later",
-      "status": "planned",
+      "status": "done",
       "size": "M",
       "created": "2026-12-12",
-      "updated": "2026-12-12"
+      "updated": "2026-12-12",
+      "note": "colors option merged over red/blue/green, legacy hex still read, renderMarkdown takes colors too"
     },
     {
       "id": "images-in-rendermarkdown",
@@ -155,10 +157,11 @@
       "title": "CodeMirror state and view as peer dependencies",
       "body": "@codemirror/view is pinned exact (6.43.14). A headless host with its own view or state copy gets two instances and CodeMirror throws. Move state and view to peerDependencies (or caret ranges) and document it.",
       "phase": "later",
-      "status": "planned",
+      "status": "done",
       "size": "S",
       "created": "2026-12-12",
-      "updated": "2026-12-12"
+      "updated": "2026-12-12",
+      "note": "state and view are caret peer deps, README updated"
     }
   ]
 }

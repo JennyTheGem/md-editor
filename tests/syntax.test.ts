@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { ensureSyntaxTree } from "@codemirror/language"
-import { colorFromValue, colorOfOpenTag, colorOpenTag } from "../src/colors.ts"
+import { colorFromValue, colorOfOpenTag, colorOpenTag, paletteOf } from "../src/colors.ts"
 import { isCodeContext, isLiteralContext } from "../src/context.ts"
 import { mdState, nodes } from "./helpers.ts"
 
@@ -114,5 +114,20 @@ describe("colors", () => {
 
   it("writes open tags", () => {
     expect(colorOpenTag("green")).toBe('<span style="color:#98c379">')
+  })
+})
+
+describe("host palette", () => {
+  const p = paletteOf({ purple: "#C678DD", red: "#ff0000", "Bad Name": "#123456", evil: "red;x:y", num: 5 as unknown as string })
+
+  it("adds valid host colors to the defaults, drops unsafe ones", () => {
+    expect(p).toEqual({ red: "#ff0000", blue: "#61afef", green: "#98c379", purple: "#c678dd" })
+  })
+
+  it("reads host and legacy hex, writes the host hex", () => {
+    expect(colorFromValue("#c678dd", p)).toBe("purple")
+    expect(colorFromValue("#e06c75", p)).toBe("red")
+    expect(colorOpenTag("red", p)).toBe('<span style="color:#ff0000">')
+    expect(colorOpenTag("purple")).toBe(null)
   })
 })

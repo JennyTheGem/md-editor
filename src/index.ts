@@ -6,6 +6,7 @@ export { revealLine } from "./flash.ts"
 export { extractTimestamps } from "./timestamps/timestamps.ts"
 export { extractHeadings } from "./headings.ts"
 export type { MdHeading } from "./headings.ts"
+export type { MdPalette } from "./colors.ts"
 export { renderMarkdown, renderMarkdownHTML } from "./render.ts"
 export type { RenderOptions } from "./render.ts"
 export type { MdTimestamp } from "./timestamps/timestamps.ts"
@@ -14,7 +15,7 @@ export { MD_PHRASES } from "./phrases.ts"
 export type { MdPhrase } from "./phrases.ts"
 export { MD_COLORS } from "./colors.ts"
 export type {
-  MdColor, MdCommandName, MdPhrases, MdIcons, TimestampOptions, MdSlashCommand, EmojiEntry,
+  MdColor, MdCommandName, MdLinkCompletion, MdPhrases, MdIcons, TimestampOptions, MdSlashCommand, EmojiEntry,
   MdEditorOptions, MdRuntimeOptions, MarkdownEditorHandle, MarkdownEditorProps,
 } from "./options.ts"
 export type { EditorState, Extension, StateCommand } from "@codemirror/state"

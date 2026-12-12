@@ -7,6 +7,7 @@ import { EditorView, drawSelection, dropCursor, keymap, placeholder } from "@cod
 import { formatKeymap } from "./commands/index.ts"
 import { flashField } from "./flash.ts"
 import { completion } from "./complete/completion.ts"
+import { paletteOf } from "./colors.ts"
 import { mdConfig, slashCommandsFacet } from "./options.ts"
 import type { MdEditorOptions, MdRuntimeOptions } from "./options.ts"
 import { previewClicks, taskKeymap } from "./preview/clicks.ts"
@@ -19,7 +20,7 @@ import { stylesPlugin } from "./preview/styles.ts"
 import { tableKeymap, tables } from "./preview/tables.ts"
 import { findReplace } from "./search.ts"
 import { createMarkdown, defaultCodeLanguages } from "./syntax.ts"
-import { mdTheme } from "./theme.ts"
+import { colorTheme, mdTheme } from "./theme.ts"
 import { timestamps } from "./timestamps/timestamps.ts"
 import { imageUpload } from "./upload.ts"
 import { vimC, vimExt } from "./vim.ts"
@@ -45,11 +46,12 @@ const spellcheckExt = (on: boolean | undefined): Extension =>
 export function mdEditor(o: MdEditorOptions = {}): Extension {
   const md = createMarkdown(o.codeLanguages ?? defaultCodeLanguages)
   const onChange = o.onChange
+  const colors = paletteOf(o.colors)
   return [
     // First, so vim sees keys before every keymap
     vimC.of(vimExt(o.vim)),
     mdConfig.of({
-      timestamps: o.timestamps ?? null, icons: o.icons ?? {}, revealDelay: o.revealDelay ?? 400, resolveImage: o.resolveImage ?? null,
+      timestamps: o.timestamps ?? null, icons: o.icons ?? {}, revealDelay: o.revealDelay ?? 400, resolveImage: o.resolveImage ?? null, colors,
     }),
     phrasesC.of(EditorState.phrases.of(o.phrases ?? {})),
     placeholderC.of(placeholderExt(o.placeholder)),
@@ -70,11 +72,12 @@ export function mdEditor(o: MdEditorOptions = {}): Extension {
     o.timestamps ? timestamps() : [],
     o.onImage ? imageUpload(o.onImage) : [],
     previewC.of(previewExt(o.livePreview)),
-    completion(md.language, { slash: o.slash !== false, emoji: o.emoji ?? true }),
+    completion(md.language, { slash: o.slash !== false, emoji: o.emoji ?? true, links: o.linkCompletions }),
     Prec.high(keymap.of([...tableKeymap, ...formatKeymap, ...taskKeymap, ...calloutKeymap])),
     findReplace,
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap]),
     mdTheme,
+    colorTheme(colors),
     EditorView.contentAttributes.of((view) => ({ "aria-label": view.state.phrase("Markdown editor") })),
     onChange ? EditorView.updateListener.of((u) => { if (u.docChanged) onChange(u.state.doc.toString(), u.state) }) : [],
   ]

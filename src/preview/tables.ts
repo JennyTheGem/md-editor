@@ -67,7 +67,7 @@ export const cellSource = (text: string): string =>
 
 function ctxOf(state: EditorState): InlineCtx {
   const config = state.facet(mdConfig)
-  return { jump: state.phrase("Jump to $1"), icon: config.icons.timestamp, pills: config.timestamps !== null }
+  return { jump: state.phrase("Jump to $1"), icon: config.icons.timestamp, pills: config.timestamps !== null, colors: config.colors }
 }
 
 export function renderTable(source: string, ctx: InlineCtx): HTMLElement {

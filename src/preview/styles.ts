@@ -104,7 +104,7 @@ export function buildStyles(state: EditorState, ranges: readonly Span[]): Decora
 
   const color = (node: SyntaxNode) => {
     const open = node.firstChild
-    const c = open && colorOfOpenTag(state.sliceDoc(open.from, open.to))
+    const c = open && colorOfOpenTag(state.sliceDoc(open.from, open.to), state.facet(mdConfig).colors)
     if (!open || !c) return
     const last = node.lastChild
     const close = last && last.name === "ColorMark" && last.from !== open.from ? last : null

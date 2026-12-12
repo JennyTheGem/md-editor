@@ -2,6 +2,7 @@ import { EditorSelection } from "@codemirror/state"
 import type { EditorState } from "@codemirror/state"
 import type { SyntaxNode } from "@lezer/common"
 import { COLOR_CLOSE_TAG, colorOfOpenTag, colorOpenTag } from "../colors.ts"
+import { mdConfig } from "../options.ts"
 import type { MdColor } from "../options.ts"
 import { formatSpec, fullTree, lineSegments, splitNode, strictWordAt } from "./util.ts"
 import type { SpecBuilder } from "./util.ts"
@@ -10,7 +11,7 @@ export interface Recolor { from: number; to: number; insert: string; selFrom: nu
 
 // Rewrites a..b plus every color span it overlaps as flat, balanced runs. selFrom/selTo are offsets in insert.
 export function recolorLine(state: EditorState, a: number, b: number, color: MdColor | null): Recolor | null {
-  const tree = fullTree(state)
+  const tree = fullTree(state), palette = state.facet(mdConfig).colors
   for (;;) {
     const hit: SyntaxNode[] = []
     tree.iterate({ from: a, to: b, enter: (n) => { if (n.name === "ColorText" && n.from < b && n.to > a) hit.push(n.node) } })
@@ -38,8 +39,8 @@ export function recolorLine(state: EditorState, a: number, b: number, color: MdC
     }
     const sel = chars.filter((c) => c.pos >= a && c.pos < b)
     if (!sel.length) return null
-    const same = color !== null && sel.every((c) => c.tag !== null && colorOfOpenTag(c.tag) === color)
-    const target = color === null || same ? null : colorOpenTag(color)
+    const same = color !== null && sel.every((c) => c.tag !== null && colorOfOpenTag(c.tag, palette) === color)
+    const target = color === null || same ? null : colorOpenTag(color, palette)
     for (const c of sel) c.tag = target
 
     // A span may not split a bold, link or other inline node: recolor the whole node instead
@@ -74,6 +75,8 @@ export function recolorLine(state: EditorState, a: number, b: number, color: MdC
 
 export function setColorSpec(color: MdColor | null): SpecBuilder {
   return (state) => {
+    // An unknown name is a no-op, never a clear
+    if (color !== null && !colorOpenTag(color, state.facet(mdConfig).colors)) return null
     const seen = new Set<string>()
     const res = state.changeByRange((range) => {
       const w = range.empty ? strictWordAt(state, range.from) : range

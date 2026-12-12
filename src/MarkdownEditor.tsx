@@ -24,6 +24,8 @@ function optionsFrom(latest: RefObject<MarkdownEditorProps>): MdEditorOptions {
     vim: p.vim,
     readOnly: p.readOnly,
     spellcheck: p.spellcheck,
+    colors: p.colors,
+    linkCompletions: p.linkCompletions && ((q) => latest.current.linkCompletions?.(q) ?? Promise.resolve([])),
     timestamps: p.timestamps
       ? {
           trigger: p.timestamps.trigger,

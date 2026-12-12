@@ -10,7 +10,7 @@ Everything comes from one lezer syntax tree (CommonMark + GFM + four inline addi
 npm install @uplift-beyond/md-editor
 ```
 
-React 19 is a peer dependency. The package ships ES modules with type declarations, built into `dist/`.
+React 19, `@codemirror/state` and `@codemirror/view` are peer dependencies (npm 7+ and pnpm install them for you), so a host that also uses CodeMirror shares one copy. The package ships ES modules with type declarations, built into `dist/`.
 
 ### Local link
 
@@ -39,7 +39,7 @@ export default defineConfig({
 })
 ```
 
-Use the same `resolve.dedupe` in `vitest.config.ts`. Import CodeMirror only through this package. If the host must use `@codemirror/*` itself, install the same versions in the host and add `@codemirror/state`, `@codemirror/view`, `@codemirror/language`, `@lezer/common` and `@lezer/highlight` to `resolve.dedupe`: two copies of `@codemirror/state` break the editor.
+Use the same `resolve.dedupe` in `vitest.config.ts`. Import CodeMirror only through this package. If the host must use `@codemirror/*` itself, add `@codemirror/state`, `@codemirror/view`, `@codemirror/language`, `@lezer/common` and `@lezer/highlight` to `resolve.dedupe`: the linked folder has its own `node_modules`, and two copies of `@codemirror/state` break the editor.
 
 ## React
 
@@ -98,6 +98,7 @@ const root = renderMarkdown(doc, {
   timestampHref: (seconds) => `https://example.com/video?t=${seconds}`, // null = plain text
   phrases: { Note: "Notiz" }, // callout titles
   resolveImage: (url) => files.get(url) ?? null, // same as the editor option, null = no image
+  colors: { purple: "#c678dd" }, // same as the editor option
 })
 ```
 
@@ -132,6 +133,8 @@ Mount-only options are read when the state is created (mount or `setDoc`):
 | Option | Default | |
 | --- | --- | --- |
 | `slash` | `true` | Slash menu. |
+| `linkCompletions` | none | `(query) => Promise<{ label, url }[]>` (`MdLinkCompletion`). Typing `[[` opens a menu of the host's links for the text after it, a single `[` opens it on Ctrl-Space. Picking one replaces `[[query]]` with `[label](url)`, brackets in the label escaped, controls, spaces, parens, angle brackets and backslashes in the url percent-encoded. Never after `!` or in code. A rejected promise or an empty list shows nothing. |
+| `colors` | none | Extra note colors, e.g. `{ purple: "#c678dd" }` (lowercase name, `#rgb` or `#rrggbb`, invalid entries are dropped). Added to red, blue and green; a remapped default still reads its old hex. `setColor("purple")` stores the hex in the span, the class is `md-color-purple`, its CSS variable `--md-color-purple` (a remapped default keeps `--md-red` and so on). |
 | `emoji` | `true` | Emoji menu. `true` = built-in lazy set, `false` = off, or a loader `() => Promise<EmojiEntry[]>`. |
 | `timestamps` | none | `{ now, seek, trigger? }`. Without it there are no pills, no `#` trigger and no timestamp command. |
 | `icons` | `{}` | Image URLs for `timestamp`, `copy`, `copied`, the callout types `note`, `tip`, `warning`, `danger`, and the find panel's `findNext`, `findPrev`, `close`, `expand`, `matchCase`, `wholeWord`, `regexp`, drawn as `currentColor` masks. A missing callout icon shows only the title; a missing panel icon shows the button's phrase as text. |
@@ -168,7 +171,7 @@ Slash commands: `{ id, label, apply, aliases?, section?, block? }`. `apply` is a
 
 `MdCommandName`: `timestamp`, `h1`, `h2`, `h3`, `bold`, `italic`, `underline`, `strike`, `inlineCode`, `sup`, `highlight`, `red`, `blue`, `green`, `defaultColor`, `code`, `codeBlock`, `hr`, `link`, `bulletList`, `orderedList`, `taskList`, `quote`, `callout`, `table`, `date`.
 
-Also exported: `mdCommands`, `toggleHeading(level)`, `setColor(color | null)`, `insertTimestamp`, `formatTime`, `formatTimestamp`, `parseTimestamp`, `revealLine(view, pos)`, `extractTimestamps(state)` (every timestamp in doc order, never inside code) and `extractHeadings(state)` (`{ level, text, pos }` for every ATX heading in doc order, `text` keeps its inline markdown, type `MdHeading`).
+Also exported: `mdCommands`, `toggleHeading(level)`, `setColor(color | null)` (a default or `colors` name, unknown names do nothing), `insertTimestamp`, `formatTime`, `formatTimestamp`, `parseTimestamp`, `revealLine(view, pos)`, `extractTimestamps(state)` (every timestamp in doc order, never inside code) and `extractHeadings(state)` (`{ level, text, pos }` for every ATX heading in doc order, `text` keeps its inline markdown, type `MdHeading`).
 
 Keys: Mod-b bold, Mod-i italic, Mod-u underline, Tab indents (4 spaces at a bare cursor), Shift-Tab outdents, Mod-Enter toggles a task, seeks a pill, or folds the callout whose title line holds the cursor. Tab and Shift-Tab jump between cells of a raw table. In a rendered table a click edits that cell in place: Tab, Enter and the arrows move between cells (past the last row adds one), Escape leaves, and right-click or Shift-F10 opens the row and column menu. Escape then Tab leaves the editor, and Ctrl-m (Shift-Alt-m on macOS) switches Tab to moving focus.
 
@@ -196,7 +199,7 @@ Set any of these on the editor or a parent. All are optional, the fallbacks foll
 - Images: `--md-image-max-height` (default `24em`), width is capped at the editor's
 - Highlight: `--md-highlight`
 - Pills: `--md-pill-bg`, `--md-pill-text`
-- Note colors: `--md-red`, `--md-blue`, `--md-green`
+- Note colors: `--md-red`, `--md-blue`, `--md-green`, and `--md-color-<name>` for each added `colors` entry
 - Callouts: note uses `--md-accent`, tip `--md-green`, danger `--md-red`, warning `--md-warning` (falls back to a red-green mix). Each gets a flat tint of its color and a colored title line.
 - Code tokens: `--md-tok-keyword`, `--md-tok-string`, `--md-tok-number`, `--md-tok-comment`, `--md-tok-function`, `--md-tok-type`, `--md-tok-property`
 
@@ -207,7 +210,7 @@ Every class the package adds starts with `md-`.
 The document is plain markdown (UTF-8, `\n`): CommonMark + GFM tables, task lists, `~~strike~~` and autolinks. Setext headings are off, so `---` under text is always a divider.
 
 - Timestamps: `@[M:SS]` under an hour, `@[H:MM:SS]` from an hour. Invalid ones (`@[1:75]`), escaped ones (`\@[1:23]`) and any in code stay text.
-- Colors: `<span style="color:#e06c75">x</span>` (red), `#61afef` (blue), `#98c379` (green), exported as `MD_COLORS`. Other values keep their bytes but show uncolored. Document text never reaches a style attribute.
+- Colors: `<span style="color:#e06c75">x</span>` (red), `#61afef` (blue), `#98c379` (green), exported as `MD_COLORS`, plus each `colors` hex. Other values keep their bytes but show uncolored. Document text never reaches a style attribute.
 - Underline: `<u>x</u>`. Superscript: `^x^` (spaces allowed; `[^1]` and `2^10` stay text).
 - Highlight: `==x==` (Obsidian). `===` and a lone `=` stay text.
 - Emoji are stored as Unicode characters, never `:shortcodes:`.

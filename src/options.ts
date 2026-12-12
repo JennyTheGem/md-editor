@@ -4,8 +4,11 @@ import type { Command, EditorView } from "@codemirror/view"
 import type { LanguageDescription } from "@codemirror/language"
 import type { Ref } from "react"
 import type { MdPhrase } from "./phrases.ts"
+import { MD_COLORS } from "./colors.ts"
+import type { MdPalette } from "./colors.ts"
 
-export type MdColor = "red" | "blue" | "green"
+// The three defaults, or a name from options.colors
+export type MdColor = keyof typeof MD_COLORS | (string & {})
 
 export type MdCommandName =
   | "timestamp" | "h1" | "h2" | "h3" | "bold" | "italic" | "underline" | "strike" | "inlineCode" | "sup" | "highlight"
@@ -43,6 +46,8 @@ export interface MdSlashCommand {
   apply: string | ((view: EditorView, from: number, to: number) => void)
 }
 
+export interface MdLinkCompletion { label: string; url: string }
+
 export type EmojiEntry = readonly [glyph: string, name: string, ...aliases: string[]]
 
 export interface MdEditorOptions {
@@ -65,6 +70,10 @@ export interface MdEditorOptions {
   resolveImage?: (url: string) => string | null
   // Uploads a pasted or dropped image file, resolves to the url to store
   onImage?: (file: File) => Promise<string>
+  // Lowercase name to #hex, added to red, blue and green. The note stores the hex.
+  colors?: MdPalette
+  // Link targets for the text after "[[", or after "[" on Ctrl-Space. Picking one writes [label](url).
+  linkCompletions?: (query: string) => Promise<readonly MdLinkCompletion[]>
   onChange?: (doc: string, state: EditorState) => void
 }
 
@@ -90,10 +99,11 @@ export interface MarkdownEditorProps extends MdEditorOptions {
 export interface MdConfig {
   timestamps: TimestampOptions | null; icons: MdIcons; revealDelay: number
   resolveImage: ((url: string) => string | null) | null
+  colors: MdPalette
 }
 
 export const mdConfig = Facet.define<Partial<MdConfig>, MdConfig>({
-  combine: (values) => ({ timestamps: null, icons: {}, revealDelay: 400, resolveImage: null, ...(values[0] ?? {}) }),
+  combine: (values) => ({ timestamps: null, icons: {}, revealDelay: 400, resolveImage: null, colors: MD_COLORS, ...(values[0] ?? {}) }),
 })
 
 export const slashCommandsFacet = Facet.define<readonly MdSlashCommand[], readonly MdSlashCommand[]>({
