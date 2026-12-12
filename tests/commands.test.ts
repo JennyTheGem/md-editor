@@ -253,6 +253,11 @@ describe("inline nesting guards", () => {
     expect(run("bold", "wo**rd**", 1)!.doc.toString()).toBe("**word**")
   })
 
+  it("toggles highlight", () => {
+    expect(run("highlight", "a word b", 2, 6)!.doc.toString()).toBe("a ==word== b")
+    expect(run("highlight", "a ==word== b", 6)!.doc.toString()).toBe("a word b")
+  })
+
   it("never splits a timestamp around the cursor word", () => {
     expect(run("bold", "at @[1:23] x", 8)!.doc.toString()).toBe("at **@[1:23]** x")
   })

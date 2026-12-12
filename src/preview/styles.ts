@@ -41,11 +41,11 @@ export function baseChanged(u: ViewUpdate): boolean {
 
 const MARKS = new Map([
   ["StrongEmphasis", "md-strong"], ["Emphasis", "md-em"], ["Strikethrough", "md-strike"],
-  ["Underline", "md-underline"], ["Superscript", "md-sup"], ["InlineCode", "md-code-inline"],
+  ["Underline", "md-underline"], ["Superscript", "md-sup"], ["Highlight", "md-highlight"], ["InlineCode", "md-code-inline"],
 ])
 
 const SYNTAX = new Set([
-  "HeaderMark", "EmphasisMark", "StrikethroughMark", "UnderlineMark", "SuperscriptMark",
+  "HeaderMark", "EmphasisMark", "StrikethroughMark", "UnderlineMark", "SuperscriptMark", "HighlightMark",
   "ColorMark", "QuoteMark", "CodeMark", "CodeInfo",
 ])
 

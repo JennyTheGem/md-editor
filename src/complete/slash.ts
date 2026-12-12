@@ -40,6 +40,7 @@ const BUILTINS: readonly Builtin[] = [
   def("Format", "underline", "underline", "Underline", ["u"]),
   def("Format", "strike", "strike", "Strikethrough", ["s", "strikethrough"]),
   def("Format", "inlinecode", "inlineCode", "Inline code", ["mono"]),
+  def("Format", "highlight", "highlight", "Highlight", ["mark"]),
   def("Format", "sup", "sup", "Superscript", ["superscript"]),
   def("Insert", "ts", "timestamp", "Timestamp", ["time", "timestamp"]),
   def("Insert", "link", "link", "Link", ["url"]),

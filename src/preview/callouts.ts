@@ -6,10 +6,10 @@ export type CalloutType = "note" | "tip" | "warning" | "danger"
 
 export const CALLOUT_LABELS: Readonly<Record<CalloutType, MdPhrase>> = { note: "Note", tip: "Tip", warning: "Warning", danger: "Danger" }
 
-const MARKER_RE = /^\[!([\w-]+)\][+-]?[ \t]*/
+const MARKER_RE = /^\[!([\w-]+)\]([+-]?)[ \t]*/
 
-// marker = "[!type]" plus trailing spaces; unknown types are notes
-export interface Callout { type: CalloutType; from: number; to: number; title: boolean }
+// marker = "[!type]" plus fold mark and trailing spaces; unknown types are notes
+export interface Callout { type: CalloutType; from: number; to: number; title: boolean; fold: "" | "+" | "-" }
 
 export function calloutOf(state: EditorState, quote: SyntaxNode): Callout | null {
   let p = quote.firstChild
@@ -21,5 +21,5 @@ export function calloutOf(state: EditorState, quote: SyntaxNode): Callout | null
   if (!m) return null
   const t = m[1].toLowerCase()
   const type = Object.hasOwn(CALLOUT_LABELS, t) ? (t as CalloutType) : "note"
-  return { type, from: p.from, to: p.from + m[0].length, title: p.from + m[0].length < line.to }
+  return { type, from: p.from, to: p.from + m[0].length, title: p.from + m[0].length < line.to, fold: m[2] as Callout["fold"] }
 }

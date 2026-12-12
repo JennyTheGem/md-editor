@@ -4,6 +4,7 @@ import { EditorView } from "@codemirror/view"
 import type { Command, KeyBinding } from "@codemirror/view"
 import type { SyntaxNode } from "@lezer/common"
 import { mdConfig } from "../options.ts"
+import { toggleCalloutAt } from "./folds.ts"
 import { setIcon } from "./widgets.ts"
 
 function firstMarker(state: EditorState, from: number, to: number, at?: number): SyntaxNode | null {
@@ -108,6 +109,12 @@ export const previewClicks: Extension = EditorView.domEventHandlers({
     if (task) {
       e.preventDefault()
       toggleTaskAt(view, view.posAtDOM(task))
+      return true
+    }
+    const head = el.closest(".md-callout-head[aria-expanded]")
+    if (head) {
+      e.preventDefault()
+      toggleCalloutAt(view, view.posAtDOM(head))
       return true
     }
     const btn = el.closest<HTMLElement>(".md-copy")

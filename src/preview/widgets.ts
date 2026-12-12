@@ -107,15 +107,21 @@ export class CodeHeaderWidget extends WidgetType {
 export class CalloutWidget extends WidgetType {
   readonly label: string
   readonly icon: string | undefined
+  // null when not foldable
+  readonly collapsed: boolean | null
+  readonly toggleLabel: string
 
-  constructor(label: string, icon?: string) {
+  constructor(label: string, icon?: string, collapsed: boolean | null = null, toggleLabel = "") {
     super()
     this.label = label
     this.icon = icon
+    this.collapsed = collapsed
+    this.toggleLabel = toggleLabel
   }
 
   eq(other: CalloutWidget): boolean {
-    return other.label === this.label && other.icon === this.icon
+    return other.label === this.label && other.icon === this.icon && other.collapsed === this.collapsed &&
+      other.toggleLabel === this.toggleLabel
   }
 
   toDOM(): HTMLElement {
@@ -129,6 +135,15 @@ export class CalloutWidget extends WidgetType {
       head.append(mark)
     }
     if (this.label) head.append(this.label)
+    if (this.collapsed !== null) {
+      head.setAttribute("role", "button")
+      head.setAttribute("aria-expanded", String(!this.collapsed))
+      head.setAttribute("aria-label", this.label ? `${this.label}, ${this.toggleLabel}` : this.toggleLabel)
+      head.title = this.toggleLabel
+      const chevron = head.appendChild(document.createElement("span"))
+      chevron.className = "md-callout-fold"
+      chevron.setAttribute("aria-hidden", "true")
+    }
     return head
   }
 

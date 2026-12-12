@@ -10,7 +10,9 @@ import { completion } from "./complete/completion.ts"
 import { mdConfig, slashCommandsFacet } from "./options.ts"
 import type { MdEditorOptions, MdRuntimeOptions } from "./options.ts"
 import { previewClicks, taskKeymap } from "./preview/clicks.ts"
+import { calloutFolds, calloutKeymap } from "./preview/folds.ts"
 import { hidePlugin } from "./preview/hide.ts"
+import { imageField } from "./preview/images.ts"
 import { progressPlugin } from "./preview/progress.ts"
 import { revealTracking, setFocused } from "./preview/reveal.ts"
 import { stylesPlugin } from "./preview/styles.ts"
@@ -19,6 +21,7 @@ import { findReplace } from "./search.ts"
 import { createMarkdown, defaultCodeLanguages } from "./syntax.ts"
 import { mdTheme } from "./theme.ts"
 import { timestamps } from "./timestamps/timestamps.ts"
+import { imageUpload } from "./upload.ts"
 import { vimC, vimExt } from "./vim.ts"
 
 const previewC = new Compartment()
@@ -26,25 +29,33 @@ const phrasesC = new Compartment()
 const placeholderC = new Compartment()
 const slashC = new Compartment()
 const readOnlyC = new Compartment()
+const spellcheckC = new Compartment()
 
-const livePreviewExt = (): Extension => [hidePlugin, progressPlugin, tables()]
+const livePreviewExt = (): Extension => [hidePlugin, progressPlugin, tables(), imageField, calloutFolds]
 const previewExt = (on: boolean | undefined): Extension => (on === false ? [] : livePreviewExt())
 const placeholderExt = (text: string | undefined): Extension => (text ? placeholder(text) : [])
 const readOnlyExt = (on: boolean | undefined): Extension =>
   on ? [EditorState.readOnly.of(true), EditorView.contentAttributes.of({ "aria-readonly": "true" })] : []
 
-// No paste handler on purpose: CM pastes text/plain only and lang-markdown keeps pasteURLAsLink.
+// Off is CM's default
+const spellcheckExt = (on: boolean | undefined): Extension =>
+  on ? EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "on", autocapitalize: "sentences" }) : []
+
+// Text pastes stay CM's (text/plain, lang-markdown's pasteURLAsLink), onImage only takes image files.
 export function mdEditor(o: MdEditorOptions = {}): Extension {
   const md = createMarkdown(o.codeLanguages ?? defaultCodeLanguages)
   const onChange = o.onChange
   return [
     // First, so vim sees keys before every keymap
     vimC.of(vimExt(o.vim)),
-    mdConfig.of({ timestamps: o.timestamps ?? null, icons: o.icons ?? {}, revealDelay: o.revealDelay ?? 400 }),
+    mdConfig.of({
+      timestamps: o.timestamps ?? null, icons: o.icons ?? {}, revealDelay: o.revealDelay ?? 400, resolveImage: o.resolveImage ?? null,
+    }),
     phrasesC.of(EditorState.phrases.of(o.phrases ?? {})),
     placeholderC.of(placeholderExt(o.placeholder)),
     slashC.of(slashCommandsFacet.of(o.slashCommands ?? [])),
     readOnlyC.of(readOnlyExt(o.readOnly)),
+    spellcheckC.of(spellcheckExt(o.spellcheck)),
     md,
     indentUnit.of("    "),
     history(),
@@ -57,9 +68,10 @@ export function mdEditor(o: MdEditorOptions = {}): Extension {
     previewClicks,
     flashField,
     o.timestamps ? timestamps() : [],
+    o.onImage ? imageUpload(o.onImage) : [],
     previewC.of(previewExt(o.livePreview)),
     completion(md.language, { slash: o.slash !== false, emoji: o.emoji ?? true }),
-    Prec.high(keymap.of([...tableKeymap, ...formatKeymap, ...taskKeymap])),
+    Prec.high(keymap.of([...tableKeymap, ...formatKeymap, ...taskKeymap, ...calloutKeymap])),
     findReplace,
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap]),
     mdTheme,
@@ -86,5 +98,6 @@ export function updateMdEditor(view: EditorView, o: MdRuntimeOptions): void {
   if (Object.hasOwn(o, "slashCommands")) effects.push(slashC.reconfigure(slashCommandsFacet.of(o.slashCommands ?? [])))
   if (Object.hasOwn(o, "vim")) effects.push(vimC.reconfigure(vimExt(o.vim)))
   if (Object.hasOwn(o, "readOnly")) effects.push(readOnlyC.reconfigure(readOnlyExt(o.readOnly)))
+  if (Object.hasOwn(o, "spellcheck")) effects.push(spellcheckC.reconfigure(spellcheckExt(o.spellcheck)))
   if (effects.length) view.dispatch({ effects })
 }

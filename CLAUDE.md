@@ -1,3 +1,5 @@
+@goals.md
+
 # @uplift-beyond/md-editor
 
 Reusable React markdown editor on CodeMirror 6 (live preview, tables, slash and emoji menus, opt-in timestamp pills). Standalone repo, published to npm, EZReplay-V3 pins a GitHub commit. `README.md` is the user guide, `src/index.ts` the only public entry. `npm run build` compiles to `dist/` (what npm ships), `prepare` runs it on install.
@@ -20,3 +22,7 @@ npm run typecheck
 ```
 
 Every change keeps all three green. jsdom has no layout: never assert coordinates or computed styles.
+
+## Goals
+
+Goals live in goals.json, managed by upgo; goals.md is generated and auto-loaded. Use the upgo CLI (see the upgo skill), never edit either file.

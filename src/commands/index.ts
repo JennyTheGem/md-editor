@@ -42,6 +42,7 @@ export const mdCommandSpecs: Readonly<Record<MdCommandName, SpecBuilder>> = {
   underline: toggleInline(INLINE_FORMATS.underline),
   strike: toggleInline(INLINE_FORMATS.strike),
   inlineCode: toggleInline(INLINE_FORMATS.inlineCode),
+  highlight: toggleInline(INLINE_FORMATS.highlight),
   sup: toggleInline(INLINE_FORMATS.sup),
   red: setColorSpec("red"),
   blue: setColorSpec("blue"),

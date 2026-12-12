@@ -8,7 +8,7 @@ import type { MdPhrase } from "./phrases.ts"
 export type MdColor = "red" | "blue" | "green"
 
 export type MdCommandName =
-  | "timestamp" | "h1" | "h2" | "h3" | "bold" | "italic" | "underline" | "strike" | "inlineCode" | "sup"
+  | "timestamp" | "h1" | "h2" | "h3" | "bold" | "italic" | "underline" | "strike" | "inlineCode" | "sup" | "highlight"
   | "red" | "blue" | "green" | "defaultColor" | "code" | "codeBlock" | "hr" | "link"
   | "bulletList" | "orderedList" | "taskList" | "quote" | "callout" | "table" | "date"
 
@@ -59,10 +59,16 @@ export interface MdEditorOptions {
   vim?: boolean
   // Selectable, never editable: typing, commands, task and table clicks all refuse
   readOnly?: boolean
+  // Turns on spellcheck, autocorrect and autocapitalize
+  spellcheck?: boolean
+  // An image url to a src, or null for no preview. Default: http, https and data:image only.
+  resolveImage?: (url: string) => string | null
+  // Uploads a pasted or dropped image file, resolves to the url to store
+  onImage?: (file: File) => Promise<string>
   onChange?: (doc: string, state: EditorState) => void
 }
 
-export type MdRuntimeOptions = Pick<MdEditorOptions, "livePreview" | "placeholder" | "phrases" | "slashCommands" | "vim" | "readOnly">
+export type MdRuntimeOptions = Pick<MdEditorOptions, "livePreview" | "placeholder" | "phrases" | "slashCommands" | "vim" | "readOnly" | "spellcheck">
 
 export interface MarkdownEditorHandle {
   readonly view: EditorView | null
@@ -81,10 +87,13 @@ export interface MarkdownEditorProps extends MdEditorOptions {
   ref?: Ref<MarkdownEditorHandle>
 }
 
-export interface MdConfig { timestamps: TimestampOptions | null; icons: MdIcons; revealDelay: number }
+export interface MdConfig {
+  timestamps: TimestampOptions | null; icons: MdIcons; revealDelay: number
+  resolveImage: ((url: string) => string | null) | null
+}
 
 export const mdConfig = Facet.define<Partial<MdConfig>, MdConfig>({
-  combine: (values) => ({ timestamps: null, icons: {}, revealDelay: 400, ...(values[0] ?? {}) }),
+  combine: (values) => ({ timestamps: null, icons: {}, revealDelay: 400, resolveImage: null, ...(values[0] ?? {}) }),
 })
 
 export const slashCommandsFacet = Facet.define<readonly MdSlashCommand[], readonly MdSlashCommand[]>({

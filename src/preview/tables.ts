@@ -8,7 +8,7 @@ import type { SyntaxNode, Tree } from "@lezer/common"
 import { mdConfig } from "../options.ts"
 import type { MdPhrase } from "../phrases.ts"
 import { mdParser } from "../syntax.ts"
-import { appendInline } from "./inlineDom.ts"
+import { appendInline, el } from "./inlineDom.ts"
 import type { InlineCtx } from "./inlineDom.ts"
 import { isRangeRevealed, revealField } from "./reveal.ts"
 
@@ -71,8 +71,7 @@ function ctxOf(state: EditorState): InlineCtx {
 }
 
 export function renderTable(source: string, ctx: InlineCtx): HTMLElement {
-  const wrap = document.createElement("div")
-  wrap.className = "md-table-wrap"
+  const wrap = el(ctx, "div", "md-table-wrap")
   const table = topTables(mdParser.parse(source)).next().value
   if (!table) {
     wrap.textContent = source
@@ -81,17 +80,16 @@ export function renderTable(source: string, ctx: InlineCtx): HTMLElement {
   const rows = tableRows(table)
   const cols = rowCellSpans(rows[0]).length
   const align = alignments(table, source)
-  const dom = document.createElement("table")
-  dom.className = "md-table"
-  const head = dom.appendChild(document.createElement("thead"))
-  const body = dom.appendChild(document.createElement("tbody"))
+  const dom = el(ctx, "table", "md-table")
+  const head = dom.appendChild(el(ctx, "thead"))
+  const body = dom.appendChild(el(ctx, "tbody"))
   rows.forEach((row, r) => {
-    const tr = (r ? body : head).appendChild(document.createElement("tr"))
+    const tr = (r ? body : head).appendChild(el(ctx, "tr"))
     const spans = rowCellSpans(row)
     for (let c = 0; c < cols; c++) {
-      const cell = tr.appendChild(document.createElement(r ? "td" : "th"))
-      cell.dataset.row = String(r)
-      cell.dataset.col = String(c)
+      const cell = tr.appendChild(el(ctx, r ? "td" : "th"))
+      cell.setAttribute("data-row", String(r))
+      cell.setAttribute("data-col", String(c))
       if (align[c]) cell.style.textAlign = align[c]
       const span = spans[c]
       if (span) {

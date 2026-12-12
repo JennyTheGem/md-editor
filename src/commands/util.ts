@@ -147,7 +147,7 @@ export function lineSegments(state: EditorState, from: number, to: number): Segm
 const ATOMIC = new Set(["InlineCode", "Timestamp", "URL", "Autolink", "HTMLTag", "Escape", "Entity"])
 const WRAPPERS: Readonly<Record<string, string>> = {
   StrongEmphasis: "EmphasisMark", Emphasis: "EmphasisMark", Strikethrough: "StrikethroughMark", Underline: "UnderlineMark",
-  Superscript: "SuperscriptMark", ColorText: "ColorMark", Link: "LinkMark", Image: "LinkMark",
+  Superscript: "SuperscriptMark", Highlight: "HighlightMark", ColorText: "ColorMark", Link: "LinkMark", Image: "LinkMark",
 }
 
 function splits(n: SyntaxNode, from: number, to: number): boolean {

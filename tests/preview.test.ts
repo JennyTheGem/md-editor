@@ -7,6 +7,7 @@ import { revealField, revealTracking, setFocused } from "../src/preview/reveal.t
 import { buildStyles, stylesPlugin } from "../src/preview/styles.ts"
 import { buildHidden, hidePlugin } from "../src/preview/hide.ts"
 import { previewClicks, taskKeymap } from "../src/preview/clicks.ts"
+import { calloutFolds, calloutKeymap } from "../src/preview/folds.ts"
 import { mdState, mdView } from "./helpers.ts"
 
 const FIXTURES = [
@@ -215,5 +216,92 @@ describe("clicks", () => {
     mouseDown(q(mount("[x](javascript:alert(1))"), ".md-link")!, { ctrlKey: true })
     mouseDown(q(mount("[t](https://a.b)"), ".md-link")!)
     expect(open).not.toHaveBeenCalled()
+  })
+})
+
+describe("callout folds", () => {
+  const DOC = "> [!tip]- Hi\n> body\n> more\n\nafter"
+  const mountFolds = (doc: string, anchor?: number) => {
+    const view = mdView(doc, [revealTracking, mdConfig.of({}), stylesPlugin, hidePlugin, previewClicks, calloutFolds], anchor)
+    views.push(view)
+    return view
+  }
+  const head = (view: EditorView) => q(view, ".md-callout-head")!
+  const modEnter = (view: EditorView, pos: number) => {
+    view.dispatch({ selection: { anchor: pos } })
+    return calloutKeymap[0].run!(view)
+  }
+
+  it("starts collapsed with -, expanded with +, not foldable without a mark", () => {
+    const view = mountFolds(DOC)
+    expect(lineTexts(view)).toEqual(["Hi", "", "after"])
+    expect(head(view).getAttribute("aria-expanded")).toBe("false")
+    expect(head(view).getAttribute("role")).toBe("button")
+    expect(head(view).querySelector(".md-callout-fold")).not.toBeNull()
+    expect(q(view, ".cm-line.md-callout-first.md-callout-last")).not.toBeNull()
+
+    const open = mountFolds("> [!tip]+\n> body")
+    expect(lineTexts(open)).toEqual(["Tip", "body"])
+    expect(head(open).getAttribute("aria-expanded")).toBe("true")
+    expect(head(open).getAttribute("aria-label")).toBe("Tip, Toggle callout")
+
+    const plain = mountFolds("> [!tip] Hi\n> body")
+    expect(head(plain).hasAttribute("aria-expanded")).toBe(false)
+    expect(q(plain, ".md-callout-fold")).toBeNull()
+    expect(modEnter(plain, 3)).toBe(false)
+  })
+
+  it("toggles on a head click without editing the doc", () => {
+    const view = mountFolds(DOC)
+    mouseDown(head(view))
+    expect(lineTexts(view)).toEqual(["Hi", "body", "more", "", "after"])
+    expect(head(view).getAttribute("aria-expanded")).toBe("true")
+    mouseDown(head(view).querySelector(".md-callout-fold")!)
+    expect(lineTexts(view)).toEqual(["Hi", "", "after"])
+    expect(view.state.doc.toString()).toBe(DOC)
+    expect(view.state.selection.main.head).toBe(0)
+  })
+
+  it("keeps the body hidden on the title line, opens when the cursor or a selection reaches it", () => {
+    const view = mountFolds(DOC)
+    focus(view, 4)
+    expect(lineTexts(view)).toEqual(["> [!tip]- Hi", "", "after"])
+    focus(view, 15)
+    expect(lineTexts(view)).toEqual(["[!tip]- Hi", "> body", "more", "", "after"])
+    focus(view, DOC.length)
+    expect(lineTexts(view)).toEqual(["Hi", "", "after"])
+    focus(view, DOC.length, 2)
+    expect(lineTexts(view)).toEqual(["> [!tip]- Hi", "body", "more", "", "after"])
+  })
+
+  it("toggles with Mod-Enter on the title line only, visible right away", () => {
+    const view = mountFolds(DOC)
+    focus(view, 4)
+    expect(modEnter(view, 15)).toBe(false)
+    expect(modEnter(view, 4)).toBe(true)
+    expect(lineTexts(view)).toEqual(["> [!tip]- Hi", "body", "more", "", "after"])
+    expect(modEnter(view, 4)).toBe(true)
+    expect(lineTexts(view)).toEqual(["> [!tip]- Hi", "", "after"])
+    expect(view.state.doc.toString()).toBe(DOC)
+    expect(modEnter(mount(DOC), 4)).toBe(false)
+  })
+
+  it("keeps a toggle through edits and typing after the marker, drops it when the marker changes", () => {
+    const view = mountFolds(DOC, DOC.length)
+    mouseDown(head(view))
+    view.dispatch({ changes: { from: 0, insert: "x\n\n" } })
+    expect(lineTexts(view)).toEqual(["x", "", "Hi", "body", "more", "", "after"])
+    view.dispatch({ changes: { from: 13, insert: "A" } })
+    expect(lineTexts(view)).toEqual(["x", "", "AHi", "body", "more", "", "after"])
+    view.dispatch({ changes: { from: 7, to: 10, insert: "note" } })
+    expect(view.state.doc.toString()).toBe("x\n\n> [!note]- AHi\n> body\n> more\n\nafter")
+    expect(lineTexts(view)).toEqual(["x", "", "AHi", "", "after"])
+  })
+
+  it("folds nested callouts without overlapping replaces", () => {
+    const view = mountFolds("> [!tip]+ A\n> a\n> > [!note]- B\n> > b\n\nafter")
+    expect(lineTexts(view)).toEqual(["A", "a", "B", "", "after"])
+    mouseDown(head(view))
+    expect(lineTexts(view)).toEqual(["A", "", "after"])
   })
 })

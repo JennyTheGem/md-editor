@@ -1,9 +1,10 @@
-import type { EditorState, Extension, Range } from "@codemirror/state"
+import type { EditorState, Extension, Range, StateField } from "@codemirror/state"
 import { Decoration, EditorView, ViewPlugin } from "@codemirror/view"
 import type { DecorationSet, ViewUpdate } from "@codemirror/view"
 import type { SyntaxNode } from "@lezer/common"
 import { mdConfig } from "../options.ts"
 import { CALLOUT_LABELS, calloutOf } from "./callouts.ts"
+import { foldToggles, isCollapsed } from "./folds.ts"
 import { isLineRevealed, isRangeRevealed, revealField } from "./reveal.ts"
 import { baseChanged, walk } from "./styles.ts"
 import type { Span } from "./styles.ts"
@@ -12,7 +13,7 @@ import { BulletWidget, CalloutWidget, CheckboxWidget } from "./widgets.ts"
 const HIDDEN = Decoration.replace({})
 const BULLET = Decoration.replace({ widget: new BulletWidget() })
 const HR_ON = Decoration.line({ class: "md-hr-on" })
-const MARKS = new Set(["EmphasisMark", "StrikethroughMark", "UnderlineMark", "SuperscriptMark", "ColorMark"])
+const MARKS = new Set(["EmphasisMark", "StrikethroughMark", "UnderlineMark", "SuperscriptMark", "HighlightMark", "ColorMark"])
 
 const spaces = (s: string, re: RegExp) => re.exec(s)?.[0].length ?? 0
 
@@ -74,7 +75,8 @@ export function buildHidden(state: EditorState, ranges: readonly Span[]): { deco
   const callout = (node: SyntaxNode) => {
     const c = calloutOf(state, node)
     if (!c || isRangeRevealed(state, node.from, node.to)) return
-    const widget = new CalloutWidget(c.title ? "" : state.phrase(CALLOUT_LABELS[c.type]), state.facet(mdConfig).icons[c.type])
+    const label = c.title ? "" : state.phrase(CALLOUT_LABELS[c.type])
+    const widget = new CalloutWidget(label, state.facet(mdConfig).icons[c.type], isCollapsed(state, c), state.phrase("Toggle callout"))
     hide(c.from, c.to, Decoration.replace({ widget }))
   }
 
@@ -136,7 +138,8 @@ class HideView {
   }
 
   update(u: ViewUpdate) {
-    if (!baseChanged(u) && !u.selectionSet && u.startState.field(revealField, false) === u.state.field(revealField, false)) return
+    const same = <T>(f: StateField<T>) => u.startState.field(f, false) === u.state.field(f, false)
+    if (!baseChanged(u) && !u.selectionSet && same(revealField) && same(foldToggles)) return
     const built = buildHidden(u.state, u.view.visibleRanges)
     this.decorations = built.decorations
     this.atomic = built.atomic

@@ -20,8 +20,10 @@ function optionsFrom(latest: RefObject<MarkdownEditorProps>): MdEditorOptions {
     icons: p.icons,
     codeLanguages: p.codeLanguages,
     revealDelay: p.revealDelay,
+    resolveImage: p.resolveImage && ((u) => latest.current.resolveImage?.(u) ?? null),
     vim: p.vim,
     readOnly: p.readOnly,
+    spellcheck: p.spellcheck,
     timestamps: p.timestamps
       ? {
           trigger: p.timestamps.trigger,
@@ -29,12 +31,13 @@ function optionsFrom(latest: RefObject<MarkdownEditorProps>): MdEditorOptions {
           seek: (s) => latest.current.timestamps?.seek(s),
         }
       : undefined,
+    onImage: p.onImage && ((f) => latest.current.onImage?.(f) ?? Promise.reject(new Error("onImage removed"))),
     onChange: (d, s) => latest.current.onChange?.(d, s),
   }
 }
 
 function runtimeOf(p: MdRuntimeOptions): MdRuntimeOptions {
-  return { livePreview: p.livePreview, placeholder: p.placeholder, phrases: p.phrases, slashCommands: p.slashCommands, vim: p.vim, readOnly: p.readOnly }
+  return { livePreview: p.livePreview, placeholder: p.placeholder, phrases: p.phrases, slashCommands: p.slashCommands, vim: p.vim, readOnly: p.readOnly, spellcheck: p.spellcheck }
 }
 
 function samePhrases(a: MdPhrases | undefined, b: MdPhrases | undefined): boolean {
@@ -45,7 +48,7 @@ function samePhrases(a: MdPhrases | undefined, b: MdPhrases | undefined): boolea
 }
 
 export function MarkdownEditor(props: MarkdownEditorProps): JSX.Element {
-  const { ref, className, livePreview, placeholder, phrases, slashCommands, vim, readOnly } = props
+  const { ref, className, livePreview, placeholder, phrases, slashCommands, vim, readOnly, spellcheck } = props
   const host = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
   const latest = useRef(props)
@@ -78,9 +81,10 @@ export function MarkdownEditor(props: MarkdownEditorProps): JSX.Element {
     if (slashCommands !== prev.slashCommands) changed.slashCommands = slashCommands
     if (vim !== prev.vim) changed.vim = vim
     if (readOnly !== prev.readOnly) changed.readOnly = readOnly
-    applied.current = { livePreview, placeholder, phrases, slashCommands, vim, readOnly }
+    if (spellcheck !== prev.spellcheck) changed.spellcheck = spellcheck
+    applied.current = { livePreview, placeholder, phrases, slashCommands, vim, readOnly, spellcheck }
     if (Object.keys(changed).length) updateMdEditor(view, changed)
-  }, [livePreview, placeholder, phrases, slashCommands, vim, readOnly])
+  }, [livePreview, placeholder, phrases, slashCommands, vim, readOnly, spellcheck])
 
   useImperativeHandle(ref, () => ({
     get view() {

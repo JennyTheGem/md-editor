@@ -51,6 +51,16 @@ describe("parser", () => {
     expect(count("a^^b^^", "Superscript")).toBe(0)
   })
 
+  it("parses highlight", () => {
+    expect(count("a ==hi there== b", "Highlight")).toBe(1)
+    expect(count("a ==hi== **b**", "HighlightMark")).toBe(2)
+    expect(count("a == b == c", "Highlight")).toBe(0)
+    expect(count("a === b ===", "Highlight")).toBe(0)
+    expect(count("a = b", "Highlight")).toBe(0)
+    expect(count("==open", "Highlight")).toBe(0)
+    expect(count("`==a==`", "Highlight")).toBe(0)
+  })
+
   it("keeps the dialect rules", () => {
     expect(count("text\n---", "HorizontalRule")).toBe(1)
     expect(count("text\n---", "SetextHeading2")).toBe(0)

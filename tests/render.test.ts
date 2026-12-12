@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest"
-import { renderMarkdown } from "../src/render.ts"
+import { renderMarkdown, renderMarkdownHTML } from "../src/render.ts"
 
 const html = (doc: string, href?: (s: number) => string | null) =>
   renderMarkdown(doc, { timestampHref: href, phrases: { Tip: "Tipp" } }).innerHTML
 
 describe("renderMarkdown", () => {
+  it("renders highlight as mark", () => {
+    expect(html("a ==b== c")).toContain('<mark class="md-highlight">b</mark>')
+  })
+
   it("renders headings, emphasis, color and lists", () => {
     expect(html("## Title ##")).toBe("<h2>Title</h2>")
     expect(html("# Round 1\n\nx")).toBe("<h1>Round 1</h1><p>x</p>")
@@ -25,6 +29,13 @@ describe("renderMarkdown", () => {
 
   it("only links safe urls", () => {
     expect(html("[a](https://x.dev) [b](javascript:alert(1))")).toBe('<p><a class="md-link" href="https://x.dev">a</a> <span class="md-link">b</span></p>')
+  })
+
+  it("renders safe images, resolveImage maps the rest", () => {
+    expect(html("a ![cat](https://x.dev/c.png)")).toBe('<p>a <img class="md-image" src="https://x.dev/c.png" alt="cat"></p>')
+    expect(html("![x](javascript:alert(1)) ![y](./y.png)")).toBe("<p>![x](javascript:alert(1)) ![y](./y.png)</p>")
+    const root = renderMarkdown("![y](./y.png) ![z](https://x.dev/z.png)", { resolveImage: (u) => (u.startsWith("./") ? `blob:${u}` : null) })
+    expect(root.innerHTML).toBe('<p><img class="md-image" src="blob:./y.png" alt="y"> ![z](https://x.dev/z.png)</p>')
   })
 
   it("keeps raw html as text", () => {
@@ -48,5 +59,53 @@ describe("renderMarkdown", () => {
     expect(code("        deep\n    flat")).toBe("    deep\nflat")
     expect(html("> [!tip] T\n> | a |\n> | - |\n> | 1 |")).toContain("<td")
     expect(html("> [!tip]\r\n> body\r\n")).toBe('<div class="md-callout md-callout-tip"><div class="md-callout-title">Tipp</div><p> body</p></div>')
+  })
+})
+
+const RICH = [
+  "# Title & <stuff> ##", "",
+  "**bold** *em* ~~gone~~ ==mark== <u>under</u> x^2^ <span style=\"color:#e06c75\">red</span> `a < b & \"c\"`", "",
+  "[ok](https://x.dev/?a=1&b=\"2\") [bad](javascript:alert(1)) https://auto.dev and www.web.dev mailto:a@b.dev", "",
+  "at @[1:23] and @[0:05]", "",
+  "- [x] done\n- [ ] open\n  1. nested\n  2. more\n- plain\u00a0nbsp", "",
+  "3. three\n4. four", "",
+  "| a | b | c |\n| :- | :-: | -: |\n| 1 & 2 | @[0:07] | **x** |", "",
+  "> [!warning] Careful <here>\n> body\n> - item", "",
+  "> [!tip]\n> no title", "",
+  "> plain quote", "",
+  "```js\nif (a < b && c > d) x = \"y\"\n```", "",
+  "<img src=x onerror=\"alert(1)\">", "",
+  "![cat \"quoted\" & co](https://x.dev/c.png) ![x](javascript:alert(1)) ![y](./y.png) ![d](data:image/png;base64,AA==)", "",
+  "---", "",
+  "1 < 2 > 0 & \"q\" 'a' \\*esc\\*",
+].join("\n")
+
+describe("renderMarkdownHTML", () => {
+  const opts = [
+    {},
+    { timestampHref: (s: number) => `https://v.example/?t=${s}&x="1"`, phrases: { Tip: "Tipp" } },
+    { resolveImage: (u: string) => (u.startsWith("./") ? `blob:${u}` : null) },
+  ]
+
+  it("matches renderMarkdown().outerHTML", () => {
+    for (const o of opts) expect(renderMarkdownHTML(RICH, o)).toBe(renderMarkdown(RICH, o).outerHTML)
+    expect(renderMarkdownHTML("")).toBe('<div class="md-doc"></div>')
+  })
+
+  it("escapes < and > in attributes", () => {
+    expect(renderMarkdownHTML("![a<b>](https://x.dev/c.png)")).toContain('alt="a&lt;b&gt;"')
+  })
+
+  it("runs without a document", () => {
+    const expected = renderMarkdown(RICH, opts[1]).outerHTML
+    const saved = globalThis.document
+    // @ts-expect-error removed for this test
+    delete globalThis.document
+    try {
+      expect(typeof document).toBe("undefined")
+      expect(renderMarkdownHTML(RICH, opts[1])).toBe(expected)
+    } finally {
+      globalThis.document = saved
+    }
   })
 })

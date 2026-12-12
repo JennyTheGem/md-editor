@@ -11,6 +11,7 @@ export const INLINE_FORMATS = {
   strike: { node: "Strikethrough", mark: "StrikethroughMark", open: "~~", close: "~~" },
   inlineCode: { node: "InlineCode", mark: "CodeMark", open: "`", close: "`" },
   underline: { node: "Underline", mark: "UnderlineMark", open: "<u>", close: "</u>" },
+  highlight: { node: "Highlight", mark: "HighlightMark", open: "==", close: "==" },
   sup: { node: "Superscript", mark: "SuperscriptMark", open: "^", close: "^" },
 } as const
 

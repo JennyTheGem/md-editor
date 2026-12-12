@@ -86,6 +86,38 @@ describe("headless", () => {
     expect(view.contentDOM.querySelector(".md-table-wrap")).not.toBeNull()
   })
 
+  it("folds callouts in live preview only, setDoc resets toggles to the marks", () => {
+    const doc = "> [!tip]- Hi\n> body\n> ![a](https://x.y/a.png)\n\nend"
+    const view = mount(doc, { livePreview: false })
+    const lines = () => [...view.contentDOM.querySelectorAll(".cm-line")].map((l) => l.textContent)
+    const images = () => view.contentDOM.querySelectorAll(".md-image").length
+    expect(lines()).toHaveLength(5)
+    updateMdEditor(view, { livePreview: true })
+    expect(lines()).toEqual(["Hi", "", "end"])
+    expect(images()).toBe(0)
+    fireEvent.mouseDown(view.contentDOM.querySelector(".md-callout-head")!)
+    expect(lines()).toHaveLength(5)
+    expect(images()).toBe(1)
+    setDoc(view, doc)
+    expect(lines()).toEqual(["Hi", "", "end"])
+    expect(images()).toBe(0)
+  })
+
+  it("hides an image on a collapsed callout's title line without a stray line", () => {
+    const view = mount("> [!tip]- Hi ![a](https://x.y/a.png)\n> body\n\nend")
+    expect([...view.contentDOM.children].map((c) => c.className.split(" ")[0])).toEqual(["cm-line", "cm-line", "cm-line"])
+  })
+
+  it("spellcheck is off by default and switches at runtime", () => {
+    const view = mount("a")
+    const attrs = () => ["spellcheck", "autocorrect", "autocapitalize"].map((a) => view.contentDOM.getAttribute(a))
+    expect(attrs()).toEqual(["false", "off", "off"])
+    updateMdEditor(view, { spellcheck: true })
+    expect(attrs()).toEqual(["true", "on", "sentences"])
+    updateMdEditor(view, { spellcheck: false })
+    expect(attrs()).toEqual(["false", "off", "off"])
+  })
+
   it("readOnly refuses commands and Tab, and switches at runtime", () => {
     const view = mount("a", { readOnly: true })
     view.dispatch({ selection: { anchor: 0, head: 1 } })
@@ -259,6 +291,16 @@ describe("MarkdownEditor", () => {
     expect(container.querySelector(".mdEditor.notes .cm-editor")).not.toBeNull()
     unmount()
     expect(document.querySelectorAll(".cm-editor")).toHaveLength(0)
+  })
+
+  it("previews images through the newest resolveImage", () => {
+    const ref = createRef<MarkdownEditorHandle>()
+    const { container, rerender } = render(<MarkdownEditor ref={ref} defaultValue="![a](./a.png)" resolveImage={(u) => `blob:${u}`} />)
+    const src = () => container.querySelector("img.md-image")?.getAttribute("src")
+    expect(src()).toBe("blob:./a.png")
+    rerender(<MarkdownEditor ref={ref} defaultValue="![a](./a.png)" resolveImage={(u) => `blob:new/${u}`} />)
+    ref.current!.view!.dispatch({ changes: { from: 0, insert: "x\n" } })
+    expect(src()).toBe("blob:new/./a.png")
   })
 
   it("exposes a working handle", () => {

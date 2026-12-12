@@ -1,0 +1,164 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JennyTheGem/upgo/main/goals.schema.json",
+  "version": 1,
+  "project": "md-editor",
+  "purpose": "Reusable React markdown editor on CodeMirror 6 with live preview, published to npm and used by EZReplay-V3",
+  "sections": [
+    {
+      "n": 1,
+      "title": "Editor core"
+    },
+    {
+      "n": 2,
+      "title": "Live preview"
+    },
+    {
+      "n": 3,
+      "title": "Menus and commands"
+    },
+    {
+      "n": 4,
+      "title": "Timestamps"
+    },
+    {
+      "n": 5,
+      "title": "Static render"
+    },
+    {
+      "n": 6,
+      "title": "Packaging and docs"
+    }
+  ],
+  "traps": [],
+  "items": [
+    {
+      "id": "paste-and-drop-images-with-a-host-upload-hook",
+      "section": 1,
+      "title": "Paste and drop images with a host upload hook",
+      "body": "Option onImage(file) => Promise<url>: on paste or drop of an image file, insert a placeholder, then ![](url) when the promise resolves. Host keeps storage, package stays app-free.",
+      "phase": "later",
+      "status": "done",
+      "size": "M",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "note": "onImage(file) upload hook: paste/drop image files, inline placeholder widget mapped through edits, ![name](url) on resolve, own undo step"
+    },
+    {
+      "id": "extractheadings-for-a-host-outline",
+      "section": 1,
+      "title": "extractHeadings for a host outline",
+      "body": "Like extractTimestamps: every heading with level, text and pos from the syntax tree, so hosts can build a table of contents and jump with reveal().",
+      "phase": "later",
+      "status": "done",
+      "size": "S",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "note": "extractHeadings(state) returns level, text, pos from the syntax tree, exported with MdHeading"
+    },
+    {
+      "id": "spellcheck-option",
+      "section": 1,
+      "title": "spellcheck option",
+      "body": "Runtime option that sets spellcheck, autocorrect and autocapitalize on contentDOM. Notes apps usually want it on, code-heavy hosts off.",
+      "phase": "later",
+      "status": "done",
+      "size": "S",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "note": "spellcheck runtime option sets spellcheck, autocorrect, autocapitalize on contentDOM"
+    },
+    {
+      "id": "image-preview-in-the-editor",
+      "section": 2,
+      "title": "Image preview in the editor",
+      "body": "![alt](url) stays raw markdown today (hide.ts and styles.ts skip Image). Render it as a block widget below the line, with an optional host resolveImage(url) for local or blob urls.",
+      "phase": "later",
+      "status": "done",
+      "size": "M",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "note": "Images preview as block widgets below their line (StateField, src/preview/images.ts), resolveImage option, --md-image-max-height"
+    },
+    {
+      "id": "highlight-mark-text",
+      "section": 2,
+      "title": "Highlight mark ==text==",
+      "body": "Obsidian syntax like the callouts already are. Inline lezer extension, hidden marks, --md-highlight variable, a Format slash entry and a command.",
+      "phase": "later",
+      "status": "done",
+      "size": "S",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "note": "==text== Highlight mark: parser, hidden marks, md-highlight + --md-highlight, highlight command and slash entry, <mark> in render"
+    },
+    {
+      "id": "callout-folding-with-and",
+      "section": 2,
+      "title": "Callout folding with + and -",
+      "body": "The fold mark is parsed but ignored. A - callout could start collapsed with a click on the title to expand, matching Obsidian.",
+      "phase": "later",
+      "status": "done",
+      "size": "S",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "note": "[!type]- starts collapsed, + foldable; chevron head click and Mod-Enter toggle view state only (src/preview/folds.ts)"
+    },
+    {
+      "id": "host-link-completions",
+      "section": 3,
+      "title": "Host link completions",
+      "body": "Option linkCompletions(query) => Promise<{label, url}[]>, opened after [ or [[, so hosts can link other notes without the package knowing about them.",
+      "phase": "later",
+      "status": "planned",
+      "size": "M",
+      "created": "2026-12-12",
+      "updated": "2026-12-12"
+    },
+    {
+      "id": "host-defined-color-palette",
+      "section": 3,
+      "title": "Host defined color palette",
+      "body": "Colors are fixed to red, blue, green in MD_COLORS. Let hosts pass their own named colors (hex stored in the span), keeping the three as default so old notes still render.",
+      "phase": "later",
+      "status": "planned",
+      "size": "M",
+      "created": "2026-12-12",
+      "updated": "2026-12-12"
+    },
+    {
+      "id": "images-in-rendermarkdown",
+      "section": 5,
+      "title": "Images in renderMarkdown",
+      "body": "Static render has no Image case, so print and export lose pictures. Emit <img> with alt, http/https/data urls only, same resolver as the editor.",
+      "phase": "later",
+      "status": "done",
+      "size": "S",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "note": "renderMarkdown emits img.md-image, shares resolveImage and url rules with the editor"
+    },
+    {
+      "id": "rendermarkdown-to-an-html-string-without-a-dom",
+      "section": 5,
+      "title": "renderMarkdown to an HTML string without a DOM",
+      "body": "renderMarkdown needs document, so Node, SSR and email export cannot use it. A string variant with the same escaping rules would cover those.",
+      "phase": "later",
+      "status": "done",
+      "size": "M",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "note": "renderMarkdownHTML returns renderMarkdown's outerHTML with no DOM, one render path via an element factory (src/htmlString.ts)"
+    },
+    {
+      "id": "codemirror-state-and-view-as-peer-dependencies",
+      "section": 6,
+      "title": "CodeMirror state and view as peer dependencies",
+      "body": "@codemirror/view is pinned exact (6.43.14). A headless host with its own view or state copy gets two instances and CodeMirror throws. Move state and view to peerDependencies (or caret ranges) and document it.",
+      "phase": "later",
+      "status": "planned",
+      "size": "S",
+      "created": "2026-12-12",
+      "updated": "2026-12-12"
+    }
+  ]
+}

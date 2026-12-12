@@ -61,7 +61,26 @@ const SuperscriptSyntax: MarkdownConfig = {
   }],
 }
 
-export const MD_SYNTAX: MarkdownConfig[] = [...GFM, TimestampSyntax, InlineTagSyntax, SuperscriptSyntax, { remove: ["SetextHeading"] }]
+const HighlightDelim: DelimiterType = { resolve: "Highlight", mark: "HighlightMark" }
+
+const HighlightSyntax: MarkdownConfig = {
+  defineNodes: ["Highlight", "HighlightMark"],
+  parseInline: [{
+    name: "MdHighlight",
+    parse(cx, next, pos) {
+      if (next !== 61 || cx.char(pos + 1) !== 61) return -1
+      const before = pos > cx.offset ? cx.char(pos - 1) : -1
+      const after = cx.char(pos + 2)
+      // '===' stays literal
+      if (before === 61 || after === 61) return -1
+      const open = !space(after)
+      const close = !space(before)
+      return open || close ? cx.addDelimiter(HighlightDelim, pos, pos + 2, open, close) : -1
+    },
+  }],
+}
+
+export const MD_SYNTAX: MarkdownConfig[] = [...GFM, TimestampSyntax, InlineTagSyntax, SuperscriptSyntax, HighlightSyntax, { remove: ["SetextHeading"] }]
 
 export const mdParser = parser.configure(MD_SYNTAX)
 

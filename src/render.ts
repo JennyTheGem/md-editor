@@ -2,8 +2,9 @@ import { EditorState } from "@codemirror/state"
 import type { SyntaxNode } from "@lezer/common"
 import type { MdPhrase } from "./phrases.ts"
 import { CALLOUT_LABELS, calloutOf } from "./preview/callouts.ts"
-import { appendInline } from "./preview/inlineDom.ts"
-import type { InlineCtx } from "./preview/inlineDom.ts"
+import { createStringElement } from "./htmlString.ts"
+import { appendInline, el as elOf, imageSrc } from "./preview/inlineDom.ts"
+import type { ImageResolver, InlineCtx } from "./preview/inlineDom.ts"
 import { renderTable } from "./preview/tables.ts"
 import { mdParser } from "./syntax.ts"
 
@@ -11,20 +12,29 @@ export interface RenderOptions {
   // A timestamp's link, or null for plain text
   timestampHref?: (seconds: number) => string | null
   phrases?: Partial<Record<MdPhrase, string>>
-}
-
-function el(tag: string, cls?: string): HTMLElement {
-  const e = document.createElement(tag)
-  if (cls) e.className = cls
-  return e
+  // An image url to a src, or null for no image. Default: http, https and data:image only.
+  resolveImage?: ImageResolver
 }
 
 // The doc as static elements for print or export, parsed like the editor. Text only goes in as text nodes.
 export function renderMarkdown(text: string, options: RenderOptions = {}): HTMLElement {
+  return render(text, options)
+}
+
+// renderMarkdown(...).outerHTML as a string, needs no DOM
+export function renderMarkdownHTML(text: string, options: RenderOptions = {}): string {
+  return render(text, options, createStringElement).outerHTML
+}
+
+function render(text: string, options: RenderOptions, create?: (tag: string) => HTMLElement): HTMLElement {
   const state = EditorState.create({ doc: text })
   // CRLF as "\n", so positions match the state
   const doc = state.doc.toString()
-  const ctx: InlineCtx = { jump: "", links: true, timestampHref: options.timestampHref ?? (() => null) }
+  const ctx: InlineCtx = {
+    jump: "", links: true, timestampHref: options.timestampHref ?? (() => null),
+    image: (url) => imageSrc(url, options.resolveImage), create,
+  }
+  const el = (tag: string, cls?: string) => elOf(ctx, tag, cls)
   const phrase = (p: MdPhrase) => options.phrases?.[p] ?? p
 
   const space = (pos: number) => doc[pos] === " " || doc[pos] === "\t"
