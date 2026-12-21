@@ -4,6 +4,7 @@ import { indentUnit } from "@codemirror/language"
 import { Compartment, EditorState, Prec } from "@codemirror/state"
 import type { Extension, StateEffect } from "@codemirror/state"
 import { EditorView, drawSelection, dropCursor, keymap, placeholder } from "@codemirror/view"
+import { activeFormats, activeFormatsListener } from "./active.ts"
 import { formatKeymap } from "./commands/index.ts"
 import { flashField } from "./flash.ts"
 import { completion } from "./complete/completion.ts"
@@ -14,6 +15,7 @@ import { previewClicks, taskKeymap } from "./preview/clicks.ts"
 import { calloutFolds, calloutKeymap } from "./preview/folds.ts"
 import { hidePlugin } from "./preview/hide.ts"
 import { imageField } from "./preview/images.ts"
+import { linkKeymap, linkPopover } from "./preview/linkPopover.ts"
 import { progressPlugin } from "./preview/progress.ts"
 import { revealTracking, setFocused } from "./preview/reveal.ts"
 import { stylesPlugin } from "./preview/styles.ts"
@@ -71,15 +73,17 @@ export function mdEditor(o: MdEditorOptions = {}): Extension {
     flashField,
     o.timestamps ? timestamps() : [],
     o.onImage ? imageUpload(o.onImage) : [],
+    o.linkPopover === false ? [] : linkPopover,
     previewC.of(previewExt(o.livePreview)),
     completion(md.language, { slash: o.slash !== false, emoji: o.emoji ?? true, links: o.linkCompletions }),
-    Prec.high(keymap.of([...tableKeymap, ...formatKeymap, ...taskKeymap, ...calloutKeymap])),
+    Prec.high(keymap.of([...tableKeymap, ...formatKeymap, ...taskKeymap, ...calloutKeymap, ...linkKeymap])),
     findReplace,
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap]),
     mdTheme,
     colorTheme(colors),
     EditorView.contentAttributes.of((view) => ({ "aria-label": view.state.phrase("Markdown editor") })),
     onChange ? EditorView.updateListener.of((u) => { if (u.docChanged) onChange(u.state.doc.toString(), u.state) }) : [],
+    o.onActiveFormats ? activeFormatsListener(o.onActiveFormats) : [],
   ]
 }
 
@@ -91,6 +95,7 @@ export function setDoc(view: EditorView, doc: string, o: MdEditorOptions = {}): 
   const focused = view.hasFocus
   view.setState(createMdState(doc, o))
   if (focused) view.dispatch({ effects: setFocused.of(true) })
+  o.onActiveFormats?.(activeFormats(view.state))
 }
 
 export function updateMdEditor(view: EditorView, o: MdRuntimeOptions): void {

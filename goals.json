@@ -68,6 +68,29 @@
       "note": "spellcheck runtime option sets spellcheck, autocorrect, autocapitalize on contentDOM"
     },
     {
+      "id": "spacing-css-vars-so-the-editor-follows-app",
+      "section": 1,
+      "title": "Spacing CSS vars so the editor follows app density",
+      "body": "The editor sizes its spacing in em with no --md-* spacing vars, so an app's density setting (EZReplay V3 BeyondProvider --ui-density) can't reach line padding, pills, menus and toolbars. Add --md-* spacing vars (padding/gap) with the current em values as defaults, so the app can pass its density-aware tokens.",
+      "phase": "now",
+      "status": "planned",
+      "size": "M",
+      "created": "2026-12-17",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "active-formats-for-host-toolbars",
+      "section": 1,
+      "title": "Active formats for host toolbars",
+      "body": "Toolbar buttons cannot light up today: nothing tells the host that the cursor sits in bold, a heading or a list. EZReplay's notes toolbar only shows pressed for its own fullscreen, preview and table buttons. Add activeFormats(state), read from the syntax tree, plus an onSelectionChange option so the host knows when to re-read it.",
+      "phase": "now",
+      "status": "done",
+      "size": "M",
+      "created": "2026-12-21",
+      "updated": "2026-12-21",
+      "note": "activeFormats(state) and the opt-in onActiveFormats callback, which fires only when the set changes (instead of onSelectionChange), src/active.ts"
+    },
+    {
       "id": "image-preview-in-the-editor",
       "section": 2,
       "title": "Image preview in the editor",
@@ -104,6 +127,29 @@
       "note": "[!type]- starts collapsed, + foldable; chevron head click and Mod-Enter toggle view state only (src/preview/folds.ts)"
     },
     {
+      "id": "image-width-with-alt-300-url",
+      "section": 2,
+      "title": "Image width with ![alt|300](url)",
+      "body": "Images only have a global max height. The Obsidian form ![alt|300](url) sets a width per image. Today the |300 just ends up in the alt text, in the editor and in renderMarkdown. Accept digits only, so document text never reaches a style.",
+      "phase": "next",
+      "status": "planned",
+      "size": "S",
+      "created": "2026-12-21",
+      "updated": "2026-12-21"
+    },
+    {
+      "id": "link-popover-with-open-edit-and-remove",
+      "section": 2,
+      "title": "Link popover with open, edit and remove",
+      "body": "Links open only with Ctrl/Cmd+click (preview/clicks.ts), so a touch device has no way to open one. A small popover on the link under the cursor, with open, edit url and remove, fixes touch and makes links easier with a mouse too.",
+      "phase": "now",
+      "status": "done",
+      "size": "M",
+      "created": "2026-12-21",
+      "updated": "2026-12-21",
+      "note": "linkPopover option, on by default: Open, Edit, Remove at the cursor, Mod-Enter opens (src/preview/linkPopover.ts)"
+    },
+    {
       "id": "host-link-completions",
       "section": 3,
       "title": "Host link completions",
@@ -126,6 +172,18 @@
       "created": "2026-12-12",
       "updated": "2026-12-12",
       "note": "colors option merged over red/blue/green, legacy hex still read, renderMarkdown takes colors too"
+    },
+    {
+      "id": "plain-text-labels-from-extracttimestamps-and",
+      "section": 4,
+      "title": "Plain text labels from extractTimestamps and extractHeadings",
+      "body": "EZReplay strips markdown from timestamp lines with a stack of seven regexes (utils/timestampRows.ts), and extractHeadings also returns raw inline marks. Export a tree based plain text helper and add it as a label field, so hosts can delete that code.",
+      "phase": "now",
+      "status": "done",
+      "size": "S",
+      "created": "2026-12-21",
+      "updated": "2026-12-21",
+      "note": "plainText(state, from, to) and label on extractTimestamps and extractHeadings (src/plainText.ts)"
     },
     {
       "id": "images-in-rendermarkdown",
@@ -152,6 +210,28 @@
       "note": "renderMarkdownHTML returns renderMarkdown's outerHTML with no DOM, one render path via an element factory (src/htmlString.ts)"
     },
     {
+      "id": "code-highlighting-in-the-static-render",
+      "section": 5,
+      "title": "Code highlighting in the static render",
+      "body": "renderMarkdown outputs a bare pre and code: no colors, and the fence language is lost completely. Add a language-<name> class first (tiny and useful alone), then optional md-tok-* spans when the host passes loaded languages.",
+      "phase": "next",
+      "status": "planned",
+      "size": "M",
+      "created": "2026-12-21",
+      "updated": "2026-12-21"
+    },
+    {
+      "id": "render-only-entry-point-without-react",
+      "section": 5,
+      "title": "Render-only entry point without React",
+      "body": "renderMarkdownHTML is meant for Node, SSR and email, but the package has one entry, so importing it also loads React, search, commands and the editor. Add a ./render export. render.ts imports renderTable from preview/tables.ts, which needs @codemirror/view, so split the pure table code out first.",
+      "phase": "next",
+      "status": "planned",
+      "size": "M",
+      "created": "2026-12-21",
+      "updated": "2026-12-21"
+    },
+    {
       "id": "codemirror-state-and-view-as-peer-dependencies",
       "section": 6,
       "title": "CodeMirror state and view as peer dependencies",
@@ -162,6 +242,18 @@
       "created": "2026-12-12",
       "updated": "2026-12-12",
       "note": "state and view are caret peer deps, README updated"
+    },
+    {
+      "id": "small-demo-page",
+      "section": 6,
+      "title": "Small demo page",
+      "body": "The README describes everything in text and an npm visitor cannot try it. One static page with the editor, theme variables and option toggles, on GitHub Pages. It also gives you a place to check visual changes without starting EZReplay.",
+      "phase": "later",
+      "status": "dropped",
+      "size": "M",
+      "created": "2026-12-21",
+      "updated": "2026-12-21",
+      "note": "already in beyondui"
     }
   ]
 }

@@ -1,17 +1,18 @@
 import { EditorSelection } from "@codemirror/state"
 import type { EditorState } from "@codemirror/state"
-import type { SyntaxNode } from "@lezer/common"
+import type { SyntaxNode, Tree } from "@lezer/common"
 import { COLOR_CLOSE_TAG, colorOfOpenTag, colorOpenTag } from "../colors.ts"
 import { mdConfig } from "../options.ts"
 import type { MdColor } from "../options.ts"
-import { formatSpec, fullTree, lineSegments, splitNode, strictWordAt } from "./util.ts"
-import type { SpecBuilder } from "./util.ts"
+import { ancestor, enclosing, formatSpec, fullTree, lineSegments, shared, splitNode, strictWordAt } from "./util.ts"
+import type { Segment, SpecBuilder } from "./util.ts"
 
-export interface Recolor { from: number; to: number; insert: string; selFrom: number; selTo: number }
+// clears = the segment already had the color everywhere
+export interface Recolor { from: number; to: number; insert: string; selFrom: number; selTo: number; clears: boolean }
 
 // Rewrites a..b plus every color span it overlaps as flat, balanced runs. selFrom/selTo are offsets in insert.
-export function recolorLine(state: EditorState, a: number, b: number, color: MdColor | null): Recolor | null {
-  const tree = fullTree(state), palette = state.facet(mdConfig).colors
+export function recolorLine(state: EditorState, a: number, b: number, color: MdColor | null, tree = fullTree(state)): Recolor | null {
+  const palette = state.facet(mdConfig).colors
   for (;;) {
     const hit: SyntaxNode[] = []
     tree.iterate({ from: a, to: b, enter: (n) => { if (n.name === "ColorText" && n.from < b && n.to > a) hit.push(n.node) } })
@@ -69,8 +70,24 @@ export function recolorLine(state: EditorState, a: number, b: number, color: MdC
       }
       if (tag) insert += COLOR_CLOSE_TAG
     }
-    return { from, to, insert, selFrom, selTo }
+    return { from, to, insert, selFrom, selTo, clears: same }
   }
+}
+
+const spanColor = (state: EditorState, span: SyntaxNode | null) => {
+  const mark = span?.getChild("ColorMark")
+  return mark ? colorOfOpenTag(state.sliceDoc(mark.from, mark.to), state.facet(mdConfig).colors) : null
+}
+
+// The innermost color around a cursor, or the one setColor would clear from a selection. segs = its segments.
+export function activeColor(state: EditorState, tree: Tree, from: number, to: number, segs: Iterable<Segment>): MdColor | null {
+  if (from === to) return spanColor(state, enclosing(state, from, to, "ColorText", tree))
+  return shared(segs, (s) => {
+    let pos = s.from
+    for (let m; (m = ancestor(tree.resolveInner(pos, 1), ["ColorMark"]));) pos = m.to
+    const color = spanColor(state, ancestor(tree.resolveInner(pos, 1), ["ColorText"]))
+    return color !== null && recolorLine(state, s.from, s.to, color, tree)?.clears ? color : null
+  })
 }
 
 export function setColorSpec(color: MdColor | null): SpecBuilder {

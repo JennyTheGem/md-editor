@@ -6,4 +6,17 @@ Reusable React markdown editor on CodeMirror 6 with live preview, published to n
 
 Open work only. Full item: `upgo show <id>`. Any slice: `upgo list --phase later,wayLater,maybe`, `--status done,dropped`, `--section <n>`, `--search <text>`.
 
-Closed sections: §1 Editor core · §2 Live preview · §3 Menus and commands · §4 Timestamps · §5 Static render · §6 Packaging and docs
+Closed sections: §3 Menus and commands · §4 Timestamps · §6 Packaging and docs
+
+## 1. Editor core
+
+- `spacing-css-vars-so-the-editor-follows-app` Spacing CSS vars so the editor follows app density (now)
+
+## 2. Live preview
+
+- `image-width-with-alt-300-url` Image width with ![alt|300](url) (next)
+
+## 5. Static render
+
+- `code-highlighting-in-the-static-render` Code highlighting in the static render (next)
+- `render-only-entry-point-without-react` Render-only entry point without React (next)

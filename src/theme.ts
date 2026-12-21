@@ -156,11 +156,22 @@ const baseTheme = EditorView.baseTheme({
     background: "var(--md-menu-bg, Canvas)", color: "var(--md-text, CanvasText)", border: `1px solid ${border}`,
     borderRadius: radius, boxShadow: "var(--md-shadow, none)", fontSize: ".9em",
   },
-  ".md-table-menu button": {
+  ".md-table-menu button, .md-link-popover button": {
     padding: ".3em .7em", border: "none", borderRadius: radius, background: "transparent", color: "inherit",
     font: "inherit", textAlign: "start", cursor: "pointer", whiteSpace: "nowrap",
   },
   ".md-table-menu button:hover, .md-table-menu button:focus-visible": { background: surface, outline: "none" },
+  ".cm-tooltip.md-link-popover": {
+    display: "flex", flexWrap: "wrap", alignItems: "center", padding: ".25em",
+    background: "var(--md-menu-bg, Canvas)", color: "var(--md-text, CanvasText)", border: `1px solid ${border}`,
+    borderRadius: radius, boxShadow: "var(--md-shadow, none)", zIndex: "var(--md-z-tooltip, 100)", fontSize: ".9em",
+  },
+  ".md-link-url": {
+    maxWidth: "min(18em, 100%)", boxSizing: "border-box", padding: ".3em .7em", color: muted,
+    overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+  },
+  ".md-link-popover button:hover": { background: surface },
+  ".md-link-popover button:focus-visible": { outline: `2px solid ${accent}`, outlineOffset: "-2px" },
 
   [`&light ${menu}, &dark ${menu}`]: {
     background: "var(--md-menu-bg, Canvas)", color: "var(--md-text, CanvasText)", border: `1px solid ${border}`,
@@ -220,6 +231,7 @@ const baseTheme = EditorView.baseTheme({
     // 16px stops iOS zooming into the field
     ".md-find-input": { fontSize: "16px" },
     ".md-find-btn": { minWidth: "2.5em", height: "2.5em" },
+    ".md-link-popover button": { minHeight: "44px" },
   },
   [lightDark(".cm-content .cm-searchMatch")]: { backgroundColor: tint(accent, 25) },
   [lightDark(".cm-content .cm-searchMatch-selected")]: { backgroundColor: tint(accent, 50), outline: `1px solid ${accent}` },

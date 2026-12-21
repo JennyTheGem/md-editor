@@ -21,12 +21,20 @@ export type ImageResolver = (url: string) => string | null
 export const imageSrc = (url: string, resolve?: ImageResolver | null): string | null =>
   resolve ? resolve(url) : /^(https?:|data:image\/)/i.test(url) ? url : null
 
+// The destination, not a bare url in the label
+export function linkUrl(n: SyntaxNode): SyntaxNode | null {
+  const close = n.getChildren("LinkMark")[1]
+  return (close && n.getChildren("URL").find((u) => u.from >= close.to)) ?? n.getChild("URL")
+}
+
+const unangle = (url: string) => url.replace(/^<(.*)>$/, "$1")
+
 // Inline images only, a reference image has no url
 export function imageOf(n: SyntaxNode, slice: (from: number, to: number) => string): { url: string; alt: string } | null {
   const marks = n.getChildren("LinkMark")
-  const url = n.getChild("URL")
+  const url = linkUrl(n)
   if (marks.length < 2 || !url) return null
-  return { url: slice(url.from, url.to).replace(/^<(.*)>$/, "$1"), alt: slice(marks[0].to, marks[1].from) }
+  return { url: unangle(slice(url.from, url.to)), alt: slice(marks[0].to, marks[1].from) }
 }
 
 const WRAPS: Readonly<Record<string, readonly [tag: string, cls: string]>> = {
@@ -47,7 +55,7 @@ export function el(ctx: InlineCtx, tag: string, cls?: string): HTMLElement {
 }
 
 // http(s) and mailto only, a bare "www." gets https
-function safeHref(url: string): string | null {
+export function safeHref(url: string): string | null {
   const u = /^www\./i.test(url) ? `https://${url}` : url
   return /^(https?:|mailto:)/i.test(u) ? u : null
 }
@@ -100,10 +108,13 @@ function renderNode(parent: HTMLElement, src: string, n: SyntaxNode, ctx: Inline
     case "Link": {
       const marks = n.getChildren("LinkMark")
       // Bare brackets like '[^1]' or '[1:99]' stay literal
-      const url = n.getChild("URL")
+      const url = linkUrl(n)
       if (marks.length < 2 || !url) break
-      const e = linkEl(src.slice(url.from, url.to), ctx)
-      appendInline(e, src, n, marks[0].to, marks[1].from, ctx)
+      const dest = unangle(src.slice(url.from, url.to))
+      const e = linkEl(dest, ctx)
+      // No link inside a link
+      const inner = ctx.links && safeHref(dest) ? { ...ctx, links: false, timestampHref: ctx.timestampHref && (() => null) } : ctx
+      appendInline(e, src, n, marks[0].to, marks[1].from, inner)
       parent.append(e)
       return
     }

@@ -6,6 +6,7 @@ import type { Ref } from "react"
 import type { MdPhrase } from "./phrases.ts"
 import { MD_COLORS } from "./colors.ts"
 import type { MdPalette } from "./colors.ts"
+import type { MdActiveFormats } from "./active.ts"
 
 // The three defaults, or a name from options.colors
 export type MdColor = keyof typeof MD_COLORS | (string & {})
@@ -74,7 +75,11 @@ export interface MdEditorOptions {
   colors?: MdPalette
   // Link targets for the text after "[[", or after "[" on Ctrl-Space. Picking one writes [label](url).
   linkCompletions?: (query: string) => Promise<readonly MdLinkCompletion[]>
+  // Open, edit and remove buttons for the link at the cursor, on by default
+  linkPopover?: boolean
   onChange?: (doc: string, state: EditorState) => void
+  // Formats at the cursor, for a toolbar. Called on mount, after setDoc, and whenever they change.
+  onActiveFormats?: (formats: MdActiveFormats) => void
 }
 
 export type MdRuntimeOptions = Pick<MdEditorOptions, "livePreview" | "placeholder" | "phrases" | "slashCommands" | "vim" | "readOnly" | "spellcheck">

@@ -42,8 +42,7 @@ export function ancestor(node: SyntaxNode | null, names: readonly string[]): Syn
 const CODE_BLOCKS = ["FencedCode", "CodeBlock"]
 
 // Also checks the line end: indented code and quoted fences start after line.from
-export function inCodeLine(state: EditorState, line: Line): boolean {
-  const tree = fullTree(state)
+export function inCodeLine(state: EditorState, line: Line, tree = fullTree(state)): boolean {
   return !!(ancestor(tree.resolveInner(line.from, 1), CODE_BLOCKS) || ancestor(tree.resolveInner(line.to, -1), CODE_BLOCKS))
 }
 
@@ -83,8 +82,7 @@ export function touchedLines(state: EditorState): Line[] {
   return out
 }
 
-export function enclosing(state: EditorState, from: number, to: number, name: string): SyntaxNode | null {
-  const tree = fullTree(state)
+export function enclosing(state: EditorState, from: number, to: number, name: string, tree = fullTree(state)): SyntaxNode | null {
   for (const start of [tree.resolveInner(from, 1), tree.resolveInner(from, -1), tree.resolveInner(to, -1)]) {
     for (let n: SyntaxNode | null = start; n; n = n.parent) {
       if (n.name !== name) continue
@@ -95,8 +93,7 @@ export function enclosing(state: EditorState, from: number, to: number, name: st
 }
 
 // Checks both ends, like inCodeLine: quoted tables start after line.from
-export function tableAt(state: EditorState, line: Line): SyntaxNode | null {
-  const tree = fullTree(state)
+export function tableAt(state: EditorState, line: Line, tree = fullTree(state)): SyntaxNode | null {
   return ancestor(tree.resolveInner(line.from, 1), ["Table"]) ?? ancestor(tree.resolveInner(line.to, -1), ["Table"])
 }
 
@@ -124,11 +121,9 @@ export function blockInsert(state: EditorState, text: string, selFrom: number, s
 export interface Segment { from: number; to: number }
 
 // Trimmed pieces of from..to: one per line, one per cell in table rows; never in code
-export function lineSegments(state: EditorState, from: number, to: number): Segment[] {
-  const out: Segment[] = []
-  const tree = fullTree(state)
-  for (const line of rangeLines(state, from, to)) {
-    if (inCodeLine(state, line)) continue
+export function* segments(state: EditorState, from: number, to: number, tree: Tree, lines: readonly Line[]): Generator<Segment> {
+  for (const line of lines) {
+    if (inCodeLine(state, line, tree)) continue
     const start = contentStart(line)
     const row = ancestor(tree.resolveInner(start, 1), ["TableHeader", "TableRow", "Table"])
     const pieces: readonly Segment[] = !row ? [{ from: start, to: line.to }] : row.name === "Table" ? [] : row.getChildren("TableCell")
@@ -137,10 +132,24 @@ export function lineSegments(state: EditorState, from: number, to: number): Segm
       if (a >= b) continue
       const text = state.sliceDoc(a, b)
       const s = a + text.length - text.trimStart().length, e = b - (text.length - text.trimEnd().length)
-      if (s < e && !isCodeContext(state, s) && !isCodeContext(state, e)) out.push({ from: s, to: e })
+      if (s < e && !isCodeContext(state, s) && !isCodeContext(state, e)) yield { from: s, to: e }
     }
   }
-  return out
+}
+
+export function lineSegments(state: EditorState, from: number, to: number, tree = fullTree(state)): Segment[] {
+  return [...segments(state, from, to, tree, rangeLines(state, from, to))]
+}
+
+// One non-null value that every item has, null otherwise. Stops at the first miss.
+export function shared<T, V>(items: Iterable<T>, of: (item: T) => V | null): V | null {
+  let v: V | null = null
+  for (const item of items) {
+    const next = of(item)
+    if (next === null || (v !== null && next !== v)) return null
+    v = next
+  }
+  return v
 }
 
 // Nodes a marker or tag may never split, and wrappers that may hold one between their first two marks

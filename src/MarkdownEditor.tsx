@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react"
 import type { JSX, RefObject } from "react"
 import { EditorView } from "@codemirror/view"
+import { activeFormats } from "./active.ts"
 import { mdCommands } from "./commands/index.ts"
 import { revealLine } from "./flash.ts"
 import { openFind } from "./search.ts"
@@ -25,6 +26,7 @@ function optionsFrom(latest: RefObject<MarkdownEditorProps>): MdEditorOptions {
     readOnly: p.readOnly,
     spellcheck: p.spellcheck,
     colors: p.colors,
+    linkPopover: p.linkPopover,
     linkCompletions: p.linkCompletions && ((q) => latest.current.linkCompletions?.(q) ?? Promise.resolve([])),
     timestamps: p.timestamps
       ? {
@@ -35,6 +37,7 @@ function optionsFrom(latest: RefObject<MarkdownEditorProps>): MdEditorOptions {
       : undefined,
     onImage: p.onImage && ((f) => latest.current.onImage?.(f) ?? Promise.reject(new Error("onImage removed"))),
     onChange: (d, s) => latest.current.onChange?.(d, s),
+    onActiveFormats: p.onActiveFormats && ((f) => latest.current.onActiveFormats?.(f)),
   }
 }
 
@@ -66,6 +69,7 @@ export function MarkdownEditor(props: MarkdownEditorProps): JSX.Element {
     const view = new EditorView({ parent, state: createMdState(latest.current.defaultValue ?? "", optionsFrom(latest)) })
     viewRef.current = view
     applied.current = runtimeOf(latest.current)
+    latest.current.onActiveFormats?.(activeFormats(view.state))
     return () => {
       view.destroy()
       viewRef.current = null

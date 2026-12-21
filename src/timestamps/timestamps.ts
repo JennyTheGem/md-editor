@@ -7,6 +7,7 @@ import { isolateHistory } from "@codemirror/commands"
 import type { SyntaxNode } from "@lezer/common"
 import { isLiteralContext } from "../context.ts"
 import { mdConfig } from "../options.ts"
+import { plainTextReader } from "../plainText.ts"
 import { formatTimestamp, parseTimestamp } from "./format.ts"
 import { createPillDom } from "./pillDom.ts"
 
@@ -146,17 +147,26 @@ export const seekAtCursor: Command = (view) => {
   return true
 }
 
-export interface MdTimestamp { from: number; to: number; text: string; seconds: number; line: number }
+// label: the line as plain text without timestamps
+export interface MdTimestamp { from: number; to: number; text: string; seconds: number; line: number; label: string }
 
 export function extractTimestamps(state: EditorState): MdTimestamp[] {
   const tree = ensureSyntaxTree(state, state.doc.length, 200) ?? syntaxTree(state)
+  const plain = plainTextReader(state, tree, { timestamps: false })
   const out: MdTimestamp[] = []
+  let line = 0, lineEnd = -1, label = ""
   tree.iterate({
     enter: (n) => {
       if (n.name !== "Timestamp") return
       const seconds = parseTimestamp(state.sliceDoc(n.from, n.to))
       if (seconds === null) return
-      out.push({ from: n.from, to: n.to, text: state.sliceDoc(n.from + 2, n.to - 1), seconds, line: state.doc.lineAt(n.from).number })
+      if (n.from > lineEnd) {
+        const l = state.doc.lineAt(n.from)
+        line = l.number
+        lineEnd = l.to
+        label = plain(l.from, l.to)
+      }
+      out.push({ from: n.from, to: n.to, text: state.sliceDoc(n.from + 2, n.to - 1), seconds, line, label })
     },
   })
   return out

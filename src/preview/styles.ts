@@ -8,6 +8,7 @@ import { colorOfOpenTag } from "../colors.ts"
 import { mdConfig } from "../options.ts"
 import { modKeyLabel } from "../phrases.ts"
 import { calloutOf } from "./callouts.ts"
+import { linkUrl } from "./inlineDom.ts"
 import { CodeHeaderWidget } from "./widgets.ts"
 
 export type Span = { from: number; to: number }
@@ -112,7 +113,7 @@ export function buildStyles(state: EditorState, ranges: readonly Span[]): Decora
   }
 
   const linkNode = (node: SyntaxNode) => {
-    const url = node.getChild("URL")
+    const url = linkUrl(node)
     if (!url) return
     const marks = node.getChildren("LinkMark")
     if (marks.length >= 2) link(marks[0].to, marks[1].from)

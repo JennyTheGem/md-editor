@@ -8,7 +8,7 @@ import { EditorState } from "@codemirror/state"
 import { EditorView, runScopeHandlers } from "@codemirror/view"
 import { mdEditor } from "../src/editor.ts"
 import { MarkdownEditor, createMdState, mdCommands, setDoc, updateMdEditor } from "../src/index.ts"
-import { revealField } from "../src/preview/reveal.ts"
+import { revealField, setFocused } from "../src/preview/reveal.ts"
 import type { MarkdownEditorHandle, MdEditorOptions } from "../src/index.ts"
 import { nodes } from "./helpers.ts"
 
@@ -163,6 +163,46 @@ describe("headless", () => {
     expect(onChange).toHaveBeenLastCalledWith("ab", view.state)
     view.dispatch({ changes: { from: 2, insert: "c" } })
     expect(onChange).toHaveBeenCalledTimes(2)
+  })
+
+  it("reports active formats on change and after setDoc, silent on plain typing", () => {
+    const onActiveFormats = vi.fn()
+    const view = mount("a **b** c", { onActiveFormats })
+    view.dispatch({ selection: { anchor: 4 } })
+    expect([...onActiveFormats.mock.lastCall![0]]).toEqual(["bold"])
+    view.dispatch({ changes: { from: 4, insert: "x" }, selection: { anchor: 5 }, userEvent: "input.type" })
+    expect(onActiveFormats).toHaveBeenCalledTimes(1)
+    setDoc(view, "# new", { onActiveFormats })
+    expect([...onActiveFormats.mock.lastCall![0]]).toEqual(["h1"])
+  })
+
+  it("tracks active formats only with the option", () => {
+    const listeners = (o: MdEditorOptions) => createMdState("**b**", o).facet(EditorView.updateListener).length
+    expect(listeners({ onActiveFormats: () => {} })).toBe(listeners({}) + 1)
+  })
+
+  it("shows the link popover unless it is turned off", () => {
+    for (const linkPopover of [undefined, false]) {
+      const view = mount("see [t](https://a.b)", { linkPopover })
+      view.dispatch({ effects: setFocused.of(true) })
+      view.dispatch({ selection: { anchor: 6 } })
+      expect(!!view.dom.querySelector(".md-link-popover")).toBe(linkPopover !== false)
+    }
+  })
+
+  it("Mod-Enter toggles a task before it opens a link", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null)
+    const press = (v: EditorView) => runScopeHandlers(v, new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true }), "editor")
+    const task = mount("- [ ] [t](https://a.b)")
+    task.dispatch({ selection: { anchor: 8 } })
+    press(task)
+    expect(task.state.doc.toString()).toBe("- [x] [t](https://a.b)")
+    expect(open).not.toHaveBeenCalled()
+    const link = mount("[t](https://a.b)")
+    link.dispatch({ selection: { anchor: 2 } })
+    press(link)
+    expect(open).toHaveBeenCalledTimes(1)
+    open.mockRestore()
   })
 
   it("binds Mod-b to bold", () => {
@@ -352,6 +392,17 @@ describe("MarkdownEditor", () => {
     view?.dispatch({ changes: { from: 1, insert: "y" } })
     expect(first).not.toHaveBeenCalled()
     expect(second).toHaveBeenCalledWith("xy", view?.state)
+  })
+
+  it("reports active formats on mount, through the newest callback", () => {
+    const a = vi.fn(), b = vi.fn()
+    const ref = createRef<MarkdownEditorHandle>()
+    const { rerender } = render(<MarkdownEditor ref={ref} defaultValue="# x" onActiveFormats={a} />)
+    expect([...a.mock.lastCall![0]]).toEqual(["h1"])
+    rerender(<MarkdownEditor ref={ref} defaultValue="# x" onActiveFormats={b} />)
+    ref.current!.setDoc("plain")
+    expect(a).toHaveBeenCalledTimes(1)
+    expect(b.mock.lastCall![0].size).toBe(0)
   })
 
   it("applies new phrases without a remount and skips shallow-equal ones", () => {

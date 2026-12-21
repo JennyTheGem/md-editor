@@ -149,6 +149,24 @@ describe("extractTimestamps", () => {
     const list = extractTimestamps(mdState("a @[1:23]\n`@[2:00]`\n```\n@[3:00]\n```\nb @[1:02:03]"))
     expect(list.map((t) => t.seconds)).toEqual([83, 3723])
     expect(list.map((t) => t.line)).toEqual([1, 6])
-    expect(list[0]).toEqual({ from: 2, to: 9, text: "1:23", seconds: 83, line: 1 })
+    expect(list[0]).toEqual({ from: 2, to: 9, text: "1:23", seconds: 83, line: 1, label: "a" })
+  })
+
+  it("labels each with its line, without timestamps or markdown", () => {
+    const labels = (doc: string) => extractTimestamps(mdState(doc)).map((t) => t.label)
+    expect(labels("## @[0:12] **Push** _mid_")).toEqual(["Push mid"])
+    expect(labels("- [x] @[1:00] retake [site](https://a.b)")).toEqual(["retake site"])
+    expect(labels('> 1. @[2:00] @[2:30] <span style="color:red">clutch</span>')).toEqual(["clutch", "clutch"])
+    expect(labels("@[3:00]")).toEqual([""])
+    expect(labels("* @[0:12] push *now* ***both*** 2^nd^")).toEqual(["push now both 2nd"])
+    expect(labels("@[0:12] -2 rounds, killed by xX_Sniper_Xx")).toEqual(["-2 rounds, killed by xX_Sniper_Xx"])
+    expect(labels("@[0:12] #1 pick 2 * 3, 2^10")).toEqual(["#1 pick 2 * 3, 2^10"])
+    expect(labels("# Round @[0:12]\n`@[9:59]`\ntext @[1:02:03] ~~old~~ new")).toEqual(["Round", "text old new"])
+  })
+
+  it("labels only their own line of a paragraph", () => {
+    const list = extractTimestamps(mdState("@[1:00] **one\n@[2:00] two** [@[3:00] x]\nend"))
+    expect(list.map((t) => t.label)).toEqual(["one", "two [ x]", "two [ x]"])
+    expect(list.map((t) => t.line)).toEqual([1, 2, 2])
   })
 })

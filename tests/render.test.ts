@@ -31,6 +31,20 @@ describe("renderMarkdown", () => {
     expect(html("[a](https://x.dev) [b](javascript:alert(1))")).toBe('<p><a class="md-link" href="https://x.dev">a</a> <span class="md-link">b</span></p>')
   })
 
+  it("uses the destination of a link whose label is a url, never nests anchors", () => {
+    expect(html("[https://x.dev](https://z.dev)")).toBe('<p><a class="md-link" href="https://z.dev"><span class="md-link">https://x.dev</span></a></p>')
+    expect(html("[at @[1:23]](https://z.dev)", () => "https://v.example")).toBe('<p><a class="md-link" href="https://z.dev">at <span class="md-ts">1:23</span></a></p>')
+  })
+
+  it("links an angle bracket destination", () => {
+    expect(html("[a](<https://x.dev/b c>)")).toBe('<p><a class="md-link" href="https://x.dev/b c">a</a></p>')
+  })
+
+  it("keeps links and timestamps in a label whose own url is no link", () => {
+    expect(html("[at @[1:23] https://x.dev](./a.md)", () => "https://v.example"))
+      .toBe('<p><span class="md-link">at <a class="md-ts" href="https://v.example">1:23</a> <a class="md-link" href="https://x.dev">https://x.dev</a></span></p>')
+  })
+
   it("renders safe images, resolveImage maps the rest", () => {
     expect(html("a ![cat](https://x.dev/c.png)")).toBe('<p>a <img class="md-image" src="https://x.dev/c.png" alt="cat"></p>')
     expect(html("![x](javascript:alert(1)) ![y](./y.png)")).toBe("<p>![x](javascript:alert(1)) ![y](./y.png)</p>")

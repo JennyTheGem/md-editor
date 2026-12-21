@@ -2,7 +2,7 @@ import { EditorSelection } from "@codemirror/state"
 import type { ChangeSet, ChangeSpec, EditorState, SelectionRange } from "@codemirror/state"
 import type { SyntaxNode, Tree } from "@lezer/common"
 import { isLiteralContext } from "../context.ts"
-import { alignSegment, contentStart, enclosing, formatSpec, fullTree, inCode, lineSegments, strictWordAt } from "./util.ts"
+import { alignSegment, contentStart, enclosing, formatSpec, fullTree, inCode, lineSegments, shared, strictWordAt } from "./util.ts"
 import type { Segment, SpecBuilder } from "./util.ts"
 
 export const INLINE_FORMATS = {
@@ -64,10 +64,28 @@ function wrap(state: EditorState, fmt: InlineFormat, segs: readonly Segment[], f
   return segs.every((s) => enclosing(next, changes.mapPos(s.from, 1), changes.mapPos(s.to, -1), fmt.node)) ? changes : null
 }
 
+interface Run { seg: Segment; found: SyntaxNode[]; covered: boolean }
+
+function formatRun(state: EditorState, tree: Tree, fmt: InlineFormat, raw: Segment): Run {
+  const seg = alignSegment(state, tree, raw, fmt.node)
+  const found = formatNodes(tree, fmt, seg)
+  return { seg, found, covered: covered(state, seg, found) }
+}
+
+function enclosingMarks(state: EditorState, tree: Tree, fmt: InlineFormat, from: number, to: number): [SyntaxNode, SyntaxNode] | null {
+  const node = enclosing(state, from, to, fmt.node, tree)
+  return node && outerMarks(node, fmt.mark)
+}
+
+// True when toggling from..to would remove the format. segs = its segments, none for a cursor.
+export function hasFormat(state: EditorState, tree: Tree, fmt: InlineFormat, from: number, to: number, segs: Iterable<Segment>): boolean {
+  return !!enclosingMarks(state, tree, fmt, from, to) || !!shared(segs, (s) => formatRun(state, tree, fmt, s).covered || null)
+}
+
 function toggleRange(state: EditorState, fmt: InlineFormat, range: SelectionRange, seen: Set<string>): RangeResult {
   const { from, to } = range
-  const node = enclosing(state, from, to, fmt.node)
-  const marks = node && outerMarks(node, fmt.mark)
+  const tree = fullTree(state)
+  const marks = enclosingMarks(state, tree, fmt, from, to)
   if (marks) {
     const [o, c] = marks
     const changes = state.changes([{ from: o.from, to: o.to }, { from: c.from, to: c.to }])
@@ -75,7 +93,6 @@ function toggleRange(state: EditorState, fmt: InlineFormat, range: SelectionRang
     return { changes, range: range.empty ? EditorSelection.cursor(changes.mapPos(from)) : EditorSelection.range(o.from, c.from - shift) }
   }
 
-  const tree = fullTree(state)
   if (range.empty) {
     if (inCode(state, from) || isLiteralContext(state, from)) return { range }
     const w = strictWordAt(state, from)
@@ -97,11 +114,11 @@ function toggleRange(state: EditorState, fmt: InlineFormat, range: SelectionRang
     return { changes: { from: at, insert: fmt.open + text + fmt.close }, range: EditorSelection.range(sel, sel + text.length) }
   }
 
-  const segs = lineSegments(state, from, to).map((s) => alignSegment(state, tree, s, fmt.node))
-  if (!segs.length) return { range }
-  const found = segs.map((s) => formatNodes(tree, fmt, s))
+  const runs = lineSegments(state, from, to, tree).map((s) => formatRun(state, tree, fmt, s))
+  if (!runs.length) return { range }
+  const segs = runs.map((r) => r.seg), found = runs.map((r) => r.found)
   // Already formatted everywhere: toggle off
-  if (segs.every((s, i) => covered(state, s, found[i]))) {
+  if (runs.every((r) => r.covered)) {
     const changes = state.changes(found.flat().flatMap((n) => unmark(n, fmt)))
     return { changes, range: EditorSelection.range(changes.mapPos(from, 1), changes.mapPos(to, -1)) }
   }

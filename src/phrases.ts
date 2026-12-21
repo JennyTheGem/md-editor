@@ -10,6 +10,7 @@ export const MD_PHRASES = [
   "Toggle replace", "$1 of $2", "No results", "$1 of $2 done",
   "Insert row above", "Insert row below", "Insert column left", "Insert column right", "Delete row", "Delete column",
   "Uploading $1",
+  "Open link", "Edit link", "Remove link",
   "current match", "on line", "replaced match on line $", "replaced $ matches",
 ] as const
 

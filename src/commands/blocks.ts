@@ -5,20 +5,21 @@ import { INLINE_FORMATS, toggleInline } from "./inline.ts"
 import { CONTAINER_RE, ancestor, blockInsert, enclosing, formatSpec, fullTree, inCode, inCodeLine, isBlank, rangeLines, tableAt, touchedLines } from "./util.ts"
 import type { SpecBuilder } from "./util.ts"
 
+export function headingPrefix(line: Line): { at: number; len: number; level: number } {
+  const p = CONTAINER_RE.exec(line.text)![0].length
+  const m = /^(#{1,6})(?:[ \t]+|$)/.exec(line.text.slice(p))
+  return { at: line.from + p, len: m?.[0].length ?? 0, level: m?.[1].length ?? 0 }
+}
+
 export function toggleHeadingSpec(level: 1 | 2 | 3 | 4 | 5 | 6): SpecBuilder {
   return (state) => {
     const hashes = "#".repeat(level) + " "
-    const lines = touchedLines(state).filter((l) => !inCodeLine(state, l) && !tableAt(state, l))
-    const found = lines.map((line) => {
-      const p = CONTAINER_RE.exec(line.text)![0].length
-      return { at: line.from + p, m: /^(#{1,6})(?:[ \t]+|$)/.exec(line.text.slice(p)) }
-    })
+    const found = touchedLines(state).filter((l) => !inCodeLine(state, l) && !tableAt(state, l)).map(headingPrefix)
     // Removes only when every line already has this level, like the list toggles
-    const all = found.every((f) => f.m?.[1].length === level)
+    const all = found.every((f) => f.level === level)
     const changes: ChangeSpec[] = []
-    for (const { at, m } of found) {
-      if (!m) changes.push({ from: at, insert: hashes })
-      else if (all || m[1].length !== level) changes.push({ from: at, to: at + m[0].length, insert: all ? "" : hashes })
+    for (const f of found) {
+      if (all || f.level !== level) changes.push({ from: f.at, to: f.at + f.len, insert: all ? "" : hashes })
     }
     if (!changes.length) return null
     const cs = state.changes(changes)
@@ -27,7 +28,7 @@ export function toggleHeadingSpec(level: 1 | 2 | 3 | 4 | 5 | 6): SpecBuilder {
 }
 
 type PrefixKind = "bullet" | "ordered" | "task" | "quote"
-type ListKind = Exclude<PrefixKind, "quote">
+export type ListKind = Exclude<PrefixKind, "quote">
 
 const LIST_RES: Record<ListKind, RegExp> = {
   task: /^([ \t]*)[-*+][ \t]+\[[ xX]\](?:[ \t]+|$)/,
@@ -38,7 +39,7 @@ const QUOTE_RE = /^>[ \t]?/
 // Quote markers stay in front of a list prefix
 const QUOTED_RE = /^(?:[ \t]*>[ \t]?)*/
 
-function listPrefix(line: Line): { at: number; kind: ListKind | null; indent: number; len: number } {
+export function listPrefix(line: Line): { at: number; kind: ListKind | null; indent: number; len: number } {
   const q = QUOTED_RE.exec(line.text)![0].length
   const rest = line.text.slice(q)
   for (const kind of ["task", "bullet", "ordered"] as const) {
@@ -49,11 +50,15 @@ function listPrefix(line: Line): { at: number; kind: ListKind | null; indent: nu
   return { at: line.from + q, kind: null, indent, len: indent }
 }
 
+// The lines a list or quote toggle looks at: blank ones only when there is nothing else
+export function filledLines(lines: readonly Line[]): readonly Line[] {
+  const filled = lines.filter((l) => !isBlank(l.text))
+  return filled.length ? filled : lines
+}
+
 export function toggleLinePrefixSpec(kind: PrefixKind): SpecBuilder {
   return (state) => {
-    const lines = touchedLines(state).filter((l) => !inCodeLine(state, l))
-    const filled = lines.filter((l) => !isBlank(l.text))
-    const targets = filled.length ? filled : lines
+    const targets = filledLines(touchedLines(state).filter((l) => !inCodeLine(state, l)))
     if (!targets.length) return null
     const changes: ChangeSpec[] = []
     if (kind === "quote") {
