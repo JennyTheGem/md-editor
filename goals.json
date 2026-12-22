@@ -91,6 +91,17 @@
       "note": "activeFormats(state) and the opt-in onActiveFormats callback, which fires only when the set changes (instead of onSelectionChange), src/active.ts"
     },
     {
+      "id": "link-command-inside-a-link-nests-a-second-one",
+      "section": 1,
+      "title": "link command inside a link nests a second one: edit the url or do nothing instead",
+      "body": "run(\"link\") with the cursor in a link gives [a[Link text](https://)](url). onActiveFormats reports link and codeBlock as active although their commands cannot remove them, and a selected bare url counts as a link too. Once fixed, drop INSERTS from BeyondUI-website src/packages/mdEditor.tsx.",
+      "phase": "next",
+      "status": "planned",
+      "size": "S",
+      "created": "2026-12-22",
+      "updated": "2026-12-22"
+    },
+    {
       "id": "image-preview-in-the-editor",
       "section": 2,
       "title": "Image preview in the editor",

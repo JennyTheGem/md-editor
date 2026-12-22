@@ -11,6 +11,7 @@ Closed sections: §3 Menus and commands · §4 Timestamps · §6 Packaging and d
 ## 1. Editor core
 
 - `spacing-css-vars-so-the-editor-follows-app` Spacing CSS vars so the editor follows app density (now)
+- `link-command-inside-a-link-nests-a-second-one` link command inside a link nests a second one: edit the url or do nothing instead (next)
 
 ## 2. Live preview
 
